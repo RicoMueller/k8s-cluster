@@ -69,10 +69,10 @@ Sprache im Gespräch: **Deutsch**. Abkürzungen ausschreiben (z.B. „Pull Reque
 
 ## Wartungsfenster
 
-Monatlich am letzten Sonntag (nächstes: 29.11.2026). Arbeitsgrundlage liegt lokal in `wartung/`: zuerst `wartung/scripts/README.md`, dann das darin genannte Rezept. Die Skripte ändern Cluster, QNAP, Proxmox und Gäste und führt **nur Rico** aus; ich bereite Aufrufe vor, lese Ausgaben und prüfe nach. Selbst ausführen darf ich nur lesende Modi ohne Passworteingabe (`qnap-wartung.sh --nur-pruefen` und `--trocken`, `07-post-verify.sh --skip-write-test`). Startprompt und Agenda fürs nächste Fenster: Rezept Abschnitt 0.4a. Inhalte aus `wartung/` nie in versionierte Dateien, Commits oder Pull Requests übernehmen.
+Monatlich am letzten Sonntag (nächstes: 27.12.2026). Arbeitsgrundlage liegt lokal in `wartung/`: zuerst `wartung/scripts/README.md`, dann das darin genannte Rezept. Die Skripte ändern Cluster, QNAP, Proxmox und Gäste und führt **nur Rico** aus; ich bereite Aufrufe vor, lese Ausgaben und prüfe nach. Selbst ausführen darf ich nur lesende Modi ohne Passworteingabe (`qnap-wartung.sh --nur-pruefen` und `--trocken`, `07-post-verify.sh --skip-write-test`). Startprompt und Agenda fürs nächste Fenster: Rezept Abschnitt 0.4a. Inhalte aus `wartung/` nie in versionierte Dateien, Commits oder Pull Requests übernehmen.
 
 ## Laufendes Vorhaben
 
-**OpenCloud** (Dateiablage statt Dropbox, Dropbox wird danach gekündigt): `docs/rezepte/rezept-opencloud-pantheon.md`. Der Stand steht im Blockplan des Rezepts. **Stand 25.11.2026:** Block G ruht (G.4b: gekippte Bits durch den QNAP-Speicher); weiter erst nach dem Speichertest im Wartungsfenster 29.11.2026, Dropbox bis dahin nicht kündigen. Blöcke laufen bis zum nächsten ⏸ HALT durch; Schritte für Rico mit kopierfertigem Block oder genauem Klickpfad übergeben. `cloudflared` führt nur Rico aus.
+**OpenCloud** (Dateiablage statt Dropbox, Dropbox wird danach gekündigt): `docs/rezepte/rezept-opencloud-pantheon.md`. Der Stand steht im Blockplan des Rezepts. **Stand 29.11.2026:** Speichertest der QNAP im Wartungsfenster bestanden (Speicher reduziert, Lesetest über OpenCloud und NFS ohne Abweichungen). Weiter mit Block G: G.4 nachholen (`mig-repair-2`, danach vollständige Hash-Prüfung); Dropbox erst nach abgeschlossenem G.4 kündigen. Blöcke laufen bis zum nächsten ⏸ HALT durch; Schritte für Rico mit kopierfertigem Block oder genauem Klickpfad übergeben. `cloudflared` führt nur Rico aus.
 
 AFFiNE ist abgeschlossen (`docs/rezepte/rezept-affine-pantheon.md`); offen ist dort nur der erste Renovate-Pull-Request.
