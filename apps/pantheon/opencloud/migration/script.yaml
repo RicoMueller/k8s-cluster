@@ -112,5 +112,36 @@ data:
           cat /work/$t-*.txt | grep -E '^[*!-] ' | sort | uniq -c | sort -rn || true
         done
         ;;
+      rename)
+        # Dateinamen über 175 Byte kürzen: Grenze von rclone crypt (base64) für die Storage Box, H.3
+        # (30.11.2026). Gleich in Dropbox und OpenCloud, damit die Schlusskopie (Block I) die alten
+        # Namen nicht zurückbringt. Neuer Name: Stamm auf 140 Byte gekürzt, Endung bleibt.
+        # Der Testordner aus F.1 wird vorgezogen gelöscht (sonst J.1). Namen nur im Pod-Log.
+        kurz() { LC_ALL=C awk -v max=140 '{n=$0; e=""; i=match(n,/\.[A-Za-z0-9]+$/)
+          if (i && length(n)-i < 6) { e=substr(n,i); s=substr(n,1,i-1) } else s=n
+          s=substr(s,1,max-length(e))
+          while (length(s) > 0 && substr(s,length(s)) ~ /[ ._,;(&-]|[\200-\377]/) s=substr(s,1,length(s)-1)
+          print s e}'; }
+        for r in dropbox opencloud; do
+          rclone purge "$r:$TEST_DIR" $L </dev/null && echo "Testordner gelöscht: $r" || echo "Testordner nicht vorhanden: $r"
+        done
+        rclone lsf -R --files-only dropbox: --fast-list --tpslimit 12 > /work/alle.txt
+        echo "Dateien in Dropbox: $(wc -l < /work/alle.txt)"
+        n=0
+        while IFS= read -r p <&3; do
+          b=${p##*/}; d=${p%"$b"}
+          [ "$(printf %s "$b" | wc -c)" -gt 175 ] || continue
+          nb=$(printf %s "$b" | kurz)
+          for r in dropbox opencloud; do
+            if rclone lsf "$r:$d" --files-only $L </dev/null | grep -Fxq "$nb"; then
+              echo "ÜBERSPRUNGEN ($r, Ziel existiert): $d$nb"; continue
+            fi
+            rclone moveto "$r:$p" "$r:$d$nb" $L </dev/null && echo "umbenannt ($r): $d$b -> $nb"
+          done
+          n=$((n + 1))
+        done 3< /work/alle.txt
+        echo "Namen über 175 Byte: $n"
+        echo "Kontrolle OpenCloud, Namen über 175 Byte: $(rclone lsf -R --files-only opencloud: | awk -F/ 'length($NF) > 175' | wc -l)"
+        ;;
       *) echo "unbekannter MODE=$MODE"; exit 2 ;;
     esac
