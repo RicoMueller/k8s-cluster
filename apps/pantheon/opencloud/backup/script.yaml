@@ -1,0 +1,80 @@
+# Off-site-Backup (Rezept H.3, Variante A seit 30.11.2026): läuft als Sidecar "offsite" im
+# OpenCloud-Pod, weil Trident ein iSCSI-Volume nicht in einen zweiten Pod einhängt
+# ("already mounted", F.2). Ziel: rclone crypt auf der Hetzner Storage Box (Secret opencloud-offsite).
+# Die ConfigMap ist als Verzeichnis eingehängt (kein subPath): Änderungen wirken ab dem nächsten Lauf.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: opencloud-offsite-script
+  namespace: opencloud
+data:
+  # Schleife des Sidecars: erster Lauf direkt nach dem Start, danach täglich um RUN_AT (UTC).
+  # Ein neuer Lauf beginnt erst, wenn der vorige fertig ist (ersetzt concurrencyPolicy: Forbid).
+  loop.sh: |
+    #!/bin/sh
+    set -u
+    first=1
+    while :; do
+      if [ "$first" = 0 ]; then
+        now=$(date -u +%s)
+        t=$(date -u -d "$(date -u +%Y-%m-%d) ${RUN_AT}:00" +%s)
+        [ "$t" -le "$now" ] && t=$((t + 86400))
+        echo "== nächster Lauf: $(date -u -d "@$t" +%FT%TZ)"
+        sleep $((t - now))
+      fi
+      first=0
+      echo "== Lauf beginnt $(date -u +%FT%TZ)"
+      if MODE=backup sh /script/offsite.sh; then
+        echo "== Lauf fertig $(date -u +%FT%TZ)"
+      else
+        echo "== Lauf FEHLGESCHLAGEN (exit $?) $(date -u +%FT%TZ)"
+      fi
+    done
+  offsite.sh: |
+    #!/bin/sh
+    set -eu
+    cp /secret/rclone.conf /work/rclone.conf
+    cp /secret/id_ed25519 /work/id_ed25519 && chmod 600 /work/id_ed25519
+    export RCLONE_CONFIG=/work/rclone.conf HOME=/work
+    DAY=$(date -u +%F)
+    # --checkers 4: die Storage Box erlaubt 10 gleichzeitige Verbindungen (wie Paperless).
+    # Bandbreite tagsüber begrenzt; Zeiten in UTC (07:00/22:30 UTC = 08:00/23:30 MEZ).
+    case "$MODE" in
+      backup)
+        rclone sync /data offsite:data \
+          --exclude "/thumbnails/**" --exclude "/storage/users/uploads/**" \
+          --backup-dir "offsite:archive/$DAY/data" \
+          --transfers 4 --checkers 4 --retries 5 --low-level-retries 20 \
+          --bwlimit "07:00,4M 22:30,off" \
+          --stats 15m --stats-one-line --stats-log-level NOTICE
+        rclone sync /config offsite:config --backup-dir "offsite:archive/$DAY/config" \
+          --exclude "/lost+found/**" --checkers 4
+        # Archiv nach dem Namen des Tagesordners aufräumen, nicht nach --min-age:
+        # verschobene Dateien behalten ihr altes Änderungsdatum und würden sofort gelöscht.
+        cut=$(date -u -d "@$(( $(date -u +%s) - 30 * 86400 ))" +%Y%m%d)
+        for d in $(rclone lsf offsite:archive --dirs-only 2>/dev/null); do
+          d=${d%/}
+          case "$d" in [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]) ;; *) continue ;; esac
+          if [ "$(echo "$d" | tr -d -)" -lt "$cut" ]; then
+            echo "Archiv entfernt: $d"; rclone purge "offsite:archive/$d"
+          fi
+        done
+        date -u +%FT%TZ > /work/last-success
+        rclone copyto /work/last-success offsite:last-success
+        echo "last-success: $(cat /work/last-success)"
+        ;;
+      verify)
+        echo "letzter Erfolg: $(rclone cat offsite:last-success 2>/dev/null || echo NIE)"
+        rclone lsd offsite:
+        # Restore-Probe ohne Inhalte auszugeben: nur Hashes vergleichen
+        a=$(sha1sum /config/opencloud.yaml | cut -d' ' -f1)
+        b=$(rclone cat offsite:config/opencloud.yaml | sha1sum | cut -d' ' -f1)
+        [ "$a" = "$b" ] && echo "RESTORE_CONFIG_OK" || echo "RESTORE_CONFIG_MISMATCH"
+        F=$(cd /data && find storage -type f -size +1M | head -1)
+        a=$(sha1sum "/data/$F" | cut -d' ' -f1)
+        b=$(rclone cat "offsite:data/$F" | sha1sum | cut -d' ' -f1)
+        [ "$a" = "$b" ] && echo "RESTORE_DATA_OK" || echo "RESTORE_DATA_MISMATCH"
+        ;;
+      *)
+        echo "MODE muss backup oder verify sein"; exit 2 ;;
+    esac
