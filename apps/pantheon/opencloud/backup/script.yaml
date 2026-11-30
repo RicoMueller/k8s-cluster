@@ -8,28 +8,54 @@ metadata:
   name: opencloud-offsite-script
   namespace: opencloud
 data:
-  # Schleife des Sidecars: erster Lauf direkt nach dem Start, danach täglich um RUN_AT (UTC).
-  # Ein neuer Lauf beginnt erst, wenn der vorige fertig ist (ersetzt concurrencyPolicy: Forbid).
+  # An-/Aus-Schalter (30.11.2026): "an" oder "aus". Wirkt ohne Neustart etwa 1–2 Minuten nach dem
+  # Flux-Abgleich. "aus" bricht einen laufenden Lauf ab und startet keinen neuen; "an" setzt einen
+  # abgebrochenen Lauf sofort fort (rclone überträgt nur, was noch fehlt), sonst gilt der Zeitplan.
+  schalter: an
+  # Schleife des Sidecars: ruft jede Minute takt.sh auf. takt.sh wird bei jedem Aufruf neu gelesen,
+  # Änderungen daran wirken also ohne Neustart.
   loop.sh: |
     #!/bin/sh
+    while :; do sh /script/takt.sh; sleep 60; done
+  # Ein Takt: Schalter auswerten, fälligen Lauf im Hintergrund starten, nie zwei Läufe gleichzeitig.
+  # Erster Lauf direkt nach dem Start des Containers, danach täglich um RUN_AT (UTC).
+  takt.sh: |
+    #!/bin/sh
     set -u
-    first=1
-    while :; do
-      if [ "$first" = 0 ]; then
-        now=$(date -u +%s)
-        t=$(date -u -d "$(date -u +%Y-%m-%d) ${RUN_AT}:00" +%s)
-        [ "$t" -le "$now" ] && t=$((t + 86400))
-        echo "== nächster Lauf: $(date -u -d "@$t" +%FT%TZ)"
-        sleep $((t - now))
+    W=/work
+    jetzt() { date -u +%FT%TZ; }
+    laeuft() {  # Lauf-Prozess lebt und ist kein Zombie
+      [ -f $W/lauf.pid ] || return 1
+      st=$(cut -d' ' -f3 "/proc/$(cat $W/lauf.pid)/stat" 2>/dev/null) || return 1
+      [ -n "$st" ] && [ "$st" != Z ]
+    }
+    naechster() {
+      now=$(date -u +%s); t=$(date -u -d "$(date -u +%Y-%m-%d) ${RUN_AT}:00" +%s)
+      [ "$t" -le "$now" ] && t=$((t + 86400)); echo "$t"
+    }
+    [ -f $W/faellig ] || echo 0 > $W/faellig        # 0 = sofort: erster Lauf nach dem Start
+    if [ "$(tr -d ' \n' < /script/schalter 2>/dev/null)" = aus ]; then
+      if laeuft; then
+        echo "== Schalter AUS: Lauf wird angehalten $(jetzt)"
+        touch $W/abgebrochen; pkill -TERM rclone || true
       fi
-      first=0
-      echo "== Lauf beginnt $(date -u +%FT%TZ)"
-      if MODE=backup sh /script/offsite.sh; then
-        echo "== Lauf fertig $(date -u +%FT%TZ)"
-      else
-        echo "== Lauf FEHLGESCHLAGEN (exit $?) $(date -u +%FT%TZ)"
-      fi
-    done
+      [ -f $W/aus-gemeldet ] || { echo "== Schalter AUS: kein Backup, bis er wieder auf an steht $(jetzt)"; touch $W/aus-gemeldet; }
+      exit 0
+    fi
+    [ -f $W/aus-gemeldet ] && { rm -f $W/aus-gemeldet; echo "== Schalter AN $(jetzt)"; }
+    laeuft && exit 0
+    if [ -f $W/abgebrochen ] || [ "$(date -u +%s)" -ge "$(cat $W/faellig)" ]; then
+      rm -f $W/abgebrochen
+      naechster > $W/faellig
+      (
+        echo "== Lauf beginnt $(jetzt)"
+        if MODE=backup sh /script/offsite.sh; then echo "== Lauf fertig $(jetzt)"
+        elif [ -f $W/abgebrochen ]; then echo "== Lauf angehalten (Schalter aus) $(jetzt)"
+        else echo "== Lauf FEHLGESCHLAGEN $(jetzt)"; fi
+        echo "== nächster planmäßiger Lauf: $(date -u -d "@$(cat $W/faellig)" +%FT%TZ)"
+      ) &
+      echo $! > $W/lauf.pid
+    fi
   offsite.sh: |
     #!/bin/sh
     set -eu
@@ -46,10 +72,13 @@ data:
         # werden beim Zurückspielen mit --links wieder zu Links.
         # nats (Warteschlange, ID-Cache) ändert sich im Sekundentakt und wird von einer neuen Instanz
         # selbst aufgebaut; search ist der Suchindex (nach Restore: opencloud search index).
+        # .Trash (Papierkorb, enthält alte überlange Namen) und .oc-tmp (laufende Uploads) gehören
+        # nicht ins Off-site-Backup; den Papierkorb decken OpenCloud selbst und die QNAP-Snapshots ab.
         # Ohne Ausschluss endet jeder Lauf mit Fehlern, und rclone sync löscht dann am Ziel nichts.
         rclone sync /data offsite:data --links \
           --exclude "/thumbnails/**" --exclude "/storage/users/uploads/**" \
           --exclude "/nats/**" --exclude "/search/**" \
+          --exclude "/storage/users/users/*/.Trash/**" --exclude "/storage/users/users/*/.oc-tmp/**" \
           --backup-dir "offsite:archive/$DAY/data" \
           --transfers 4 --checkers 4 --retries 5 --low-level-retries 20 \
           --bwlimit "07:00,4M 22:30,off" \

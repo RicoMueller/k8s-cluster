@@ -12,6 +12,10 @@ spec:
       app: opencloud
   template:
     metadata:
+      annotations:
+        # Anheben, wenn sich loop.sh des Sidecars offsite ändert: die laufende Schleife liest sie
+        # nur beim Start. takt.sh, offsite.sh und der Schalter wirken ohne Neustart.
+        pantheon.rm-it.org/config-revision: "1"
       labels:
         app: opencloud
     spec:
