@@ -4,7 +4,7 @@
 >
 > Das Rezept ist in **Blöcke** geschnitten, die Claude Code jeweils in einem Stück abarbeitet. Unterbrechungen gibt es nur an den markierten **⏸ HALT**-Punkten — dort, wo Rico eingreifen muss (Secrets, Weboberflächen, `cloudflared`, Geräte, unumkehrbare Entscheidungen). Ablageort im Repo: `docs/rezepte/rezept-opencloud-pantheon.md`.
 
-*Rezeptversion: 1.3 — 25.11.2026 · Cluster: Pantheon · Zielversion: OpenCloud 9.1.x (Production-Linie; bis 18.11.2026 7.2.x)*
+*Rezeptversion: 1.4 — 30.11.2026 · Cluster: Pantheon · Zielversion: OpenCloud 9.1.x (Production-Linie; bis 18.11.2026 7.2.x)*
 
 > **Status:** Nicht live verifiziert. Version 1.2 enthält die Ergebnisse und Entscheidungen aus Teil 0 (16.11.2026, Details in `apps/pantheon/opencloud/UPSTREAM.md`). Version 1.1 ist gegen den Repository-Stand vom 16.11.2026 abgeglichen (Commit `1a72f8c`): Gateway nur mit HTTP-Listener `http`, cert-manager über `infrastructure-cert-manager`, Tunnel `pantheon-apps` mit Catch-all auf `cilium-gateway-pantheon-gateway:80`, `.sops.yaml` verschlüsselt `data`/`stringData` in jeder `*.yaml`, IONOS-SMTP für AFFiNE live seit 13.11.2026 (SPF, DKIM `s1-ionos`, DMARC `p=none`). Faktenbasis OpenCloud: Dokumentation 7.2 (Keycloak-, External-IdP-, PosixFS-, Notifications-, App-Token-, Link-Passwort-Seiten), README von `opencloud-eu/opencloud-compose`, Releases `opencloud-eu/opencloud` (7.2.3 vom 06.08.2026), rclone-WebDAV-Doku. Was sich nur aus den Compose-Dateien selbst ergibt (Images, Realm-Datei, LDAP-Seed, CSP), gleicht Claude Code in **Teil 0** gegen das Upstream-Repo ab und trägt es ein. Nach jedem Block die Erwartungswerte mit den echten Ausgaben abgleichen (Ergebnisprotokoll am Blockende).
 
@@ -112,7 +112,7 @@ Claude Code trägt die Ist-Werte direkt in die Rezeptdatei ein und committet sie
 | D ✅ 18.11.2026 | OpenCloud mit Mail-Benachrichtigungen, WOPI, Collabora, Routen, Renovate | ~10 Min | ~40 Min | 1 | OpenCloud im LAN nutzbar |
 | E ✅ 20.11.2026 | Sicherheits-Gate, DNS-Routen, externe Prüfungen, Geräte | ~20 Min | ~20 Min | 2 | von außen + Apps |
 | F ✅ 23.11.2026 | Dropbox-Zugang, Testkopie, Vorbefüllung aus PrivateCloud (F.4a), Vollkopie | ~20 Min | ~30 Min + Laufzeit (Tage) | 1 | Kopie läuft im Hintergrund |
-| G ⏸ seit 24.11.2026 (G.1–G.3 ✅, G.4 offen bis nach dem Speichertest der QNAP am 29.11.2026) | Delta-Lauf, Hash-Prüfung, Reparatur, Bericht | — | ~30 Min + Prüfläufe (Stunden) | 0 | — |
+| G ✅ 30.11.2026 (⏸ 24.–29.11.2026 wegen gekippter Bits, G.4b) | Delta-Lauf, Hash-Prüfung, Reparatur, Bericht | — | ~30 Min + Prüfläufe (Stunden) | 0 | — |
 | H | Off-site-Ziel, QNAP-Snapshots, Backup-Job, Restore-Probe | ~20 Min | ~40 Min + Erstlauf (Tage) | 1 | Backup aktiv |
 | I | Dropbox einfrieren, Schlusskopie, Geräte umstellen, Freigaben | 30–60 Min | ~15 Min | 2 | Dropbox ruht |
 | J | Entscheidungstor, Dropbox-App deinstallieren, Abo kündigen, Aufräumen | ~20 Min | ~10 Min | — | Migrationsreste entfernt |
@@ -2406,7 +2406,7 @@ Claude Code beendet den Block mit einer **Hochrechnung** aus der ersten Statisti
 
 > **⚠️ Stolperstein 39 — Upload-Schleife bei großen Dateien.** Nach einem PUT von mehreren GB antwortet OpenCloud erst nach Minuten. Mit rclones Standard-`--timeout 5m` bricht der Client ab, wiederholt (bis zu 20-mal) und jede abgebrochene Fassung bleibt als Upload-Rest oder Papierkorb-Eintrag liegen. Gegenmittel `--timeout 1h`; Upload-Reste und Papierkorb nach großen Läufen prüfen.
 
-> **⚠️ Stolperstein 40 — Gekippte Bits durch den QNAP-Speicher.** Einzelne Bits kippen beim Schreiben und Lesen (≈ 1 je 35 GiB), unbemerkt, weil QNAP-RAM ohne ECC und ext4 ohne Datenprüfsummen. Erste Anzeichen waren `computed checksum does not match` beim Hochladen. Jede große Datenbewegung braucht eine Hash-Prüfung; Prüfsummenfehler sind ein Hardware-Warnsignal, kein „vorübergehender Fehler“. Diagnose in G.4b.
+> **⚠️ Stolperstein 40 — Gekippte Bits durch den QNAP-Speicher.** Einzelne Bits kippen beim Schreiben und Lesen (≈ 1 je 35 GiB), unbemerkt, weil QNAP-RAM ohne ECC und ext4 ohne Datenprüfsummen. Erste Anzeichen waren `computed checksum does not match` beim Hochladen. Jede große Datenbewegung braucht eine Hash-Prüfung; Prüfsummenfehler sind ein Hardware-Warnsignal, kein „vorübergehender Fehler“. Diagnose in G.4b. **Behoben 29.11.2026:** Arbeitsspeicher der QNAP auf einen Riegel (8 GB, innerhalb der Spezifikation) reduziert; danach Lesetest 0/0 und vollständige Prüfung ohne Abweichung (G.4b, Abschluss).
 
 ### Ergebnisprotokoll Block F
 
@@ -2488,7 +2488,17 @@ Der Job prüft vollständig wie G.3, überträgt abweichende und fehlende Dateie
 
 **Befund:** Bits kippen beim Schreiben **und** Lesen, über iSCSI **und** NFS, auf verschiedenen Nodes → Ursache in der QNAP. Wahrscheinlich ihr Arbeitsspeicher: 2 × 8 GB ohne ECC, selbst nachgerüstet, außerhalb der Spezifikation (TS-453B: höchstens 8 GB). ext4 auf mdraid hat keine Datenprüfsummen; es fällt nur durch die Hash-Prüfung auf. Rate ≈ ein Bit je 35 GiB.
 
-**Weiter:** Speichertest der QNAP mit je einem Riegel im Wartungsfenster 29.11.2026 (lokales Wartungsrezept, Phase 10; Messung mit `migration-readtest`, `PASSES=1`). Danach mit gesundem Speicher: `mig-repair-2`, vollständige Prüfung, G.4 abschließen. **Bis dahin keine Blöcke H ff. und Dropbox nicht kündigen** — Dropbox ist die einzige verlässliche Quelle.
+**Abschluss (29./30.11.2026).** Im Wartungsfenster 29.11.2026 wurde der Arbeitsspeicher der QNAP auf einen Riegel (8 GB) reduziert; die QNAP lief dabei einmal neu an. Danach:
+
+| Schritt | Ergebnis |
+|---|---|
+| `mig-readtest-riegel-a` (1 Durchlauf, 217 Dateien ≥ 500 MB, ~350 GiB) | OpenCloud 0, NFS 0 Abweichungen (24.11.: 2–8 je Weg und Durchlauf). Die Datei, die am 24.11. in 3/3 Durchläufen abwich, ist gleich |
+| `mig-repair-2` (volle Prüfung, Neuübertragung, Nachprüfung; 3 h 39 min) | 95 351 gleich, 0 fehlen, **4 abweichend**, 0 Fehler. Davon 1 Datei in Dropbox seit der Kopie geändert (App-Datenbank), 3 große Dateien (zwei Videos, ein Disk-Image < 500 MB) beim Schreiben im November verfälscht. Alle 4 neu übertragen, Nachprüfung 4/4 gleich |
+| `mig-check-3` (G.3 vollständig, 3 h 12 min) | **95 355 gleich, 0 fehlen, 0 abweichend, 0 Fehler** |
+
+**Neubewertung von `mig-repair-1`:** Die meisten Abweichungen vom 23./24.11. waren Lesefehler. Mit 16 GB hielt die QNAP große Dateien im Lese-Cache, ein dort gekipptes Bit wurde bei jedem Durchlauf erneut ausgeliefert; daher die eine Datei in 3/3 Durchläufen, die nach dem Neustart gleich ist. Dauerhaft falsch auf der Platte lagen nur wenige Dateien (3 von 95 355), die `mig-repair-2` aus Dropbox ersetzt hat. Die Listen aus `mig-check-2` und `mig-repair-1` sind deshalb als Befund über einzelne Dateien nicht belastbar; maßgeblich ist `mig-check-3`. Die alten Fassungen der neu übertragenen Dateien liegen im OpenCloud-Papierkorb (Aufräumen in J.1).
+
+**Für Block I:** Apps, die ihre Daten in Dropbox ablegen (z. B. eine Passwort-Datenbank), ändern Dateien laufend. Bis zur Umstellung in Block I weicht eine solche Datei bei jeder Prüfung ab; das ist eine Änderung, kein Bitfehler.
 
 ### Ergebnisprotokoll Block G
 
@@ -2499,7 +2509,9 @@ Der Job prüft vollständig wie G.3, überträgt abweichende und fehlende Dateie
 | Check: gleich / fehlt / abweichend / Fehler | n / 0 / 0 / 0 | ❌ `mig-check-2` (23./24.11.): 95 291 / 0 / **64** / 0 von 95 355 Dropbox-Hashes |
 | Reparatur: neu übertragen / Nachprüfung abweichend | — / 0 | ⚠️ `mig-repair-1` (24.11.): 55 / **6** — Ursache QNAP-Speicher (G.4b) |
 | Lesetest OpenCloud / NFS (3 × ~175 GiB) | 0 / 0 | ❌ 12 / 18 (24.11.) |
-| Abschluss nach Speichertest | n / 0 / 0 / 0 | offen (nach 29.11.2026) |
+| Lesetest nach Speichertest OpenCloud / NFS (1 × ~350 GiB) | 0 / 0 | ✅ 0 / 0 (`mig-readtest-riegel-a`, 29.11.) |
+| Reparatur 2: abweichend / neu übertragen / Nachprüfung abweichend | wenige / — / 0 | ✅ `mig-repair-2` (29.11.): 4 / 4 / 0 |
+| Abschluss: gleich / fehlt / abweichend / Fehler | n / 0 / 0 / 0 | ✅ `mig-check-3` (30.11.): 95 355 / 0 / 0 / 0 |
 
 ---
 
@@ -3121,6 +3133,10 @@ Reihenfolge = empfohlene Priorität, jeweils mit dem Risiko bis dahin.
 ---
 
 ## Rezept-Changelog
+
+**1.4 (30.11.2026)** — Block G abgeschlossen.
+- **G.4b:** Abschluss nach dem Speichertest der QNAP (Wartungsfenster 29.11.2026, ein Riegel): Lesetest 0/0, `mig-repair-2` 4 abweichend (1 Änderung in Dropbox, 3 im November falsch geschrieben) und repariert, `mig-check-3` 0 Abweichungen. Neubewertung von `mig-repair-1`: überwiegend Lesefehler aus dem Cache der QNAP.
+- **Stolperstein 40** als behoben markiert; Ergebnisprotokoll G ergänzt, Blockplan: G ✅ 30.11.2026. Hinweis für Block I zu Apps, die laufend in Dropbox schreiben.
 
 **1.3 (25.11.2026)** — Blöcke F und G nach Durchführung (20.–24.11.2026).
 - **F.1:** Dropbox-App braucht fünf Berechtigungen (Stolperstein 37); App-Token per `opencloud auth-app create` (Dienst `auth-app` in `OC_ADD_RUN_SERVICES`); WebDAV-Benutzer ist die **Keycloak-ID**, nicht `rico` (Stolperstein 38); Secret-Erzeugung als Skriptdatei statt Einfügeblock.
