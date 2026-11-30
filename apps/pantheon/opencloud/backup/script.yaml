@@ -41,7 +41,10 @@ data:
     # Bandbreite tagsüber begrenzt; Zeiten in UTC (07:00/22:30 UTC = 08:00/23:30 MEZ).
     case "$MODE" in
       backup)
-        rclone sync /data offsite:data \
+        # --links: storage/metadata enthält symbolische Links (Spaces, Freigaben); ohne die Option
+        # überspringt rclone sie, mit ihr landen sie als .rclonelink-Dateien im Backup und
+        # werden beim Zurückspielen mit --links wieder zu Links.
+        rclone sync /data offsite:data --links \
           --exclude "/thumbnails/**" --exclude "/storage/users/uploads/**" \
           --backup-dir "offsite:archive/$DAY/data" \
           --transfers 4 --checkers 4 --retries 5 --low-level-retries 20 \
