@@ -72,6 +72,13 @@
       "allowedVersions": "/^\\d+\\.\\d+\\.\\d+$/"
     },
     {
+      "description": "OpenCloud-Off-site-Backup: rclone laeuft als Sidecar im OpenCloud-Pod (Trident haengt das iSCSI-Volume nicht in einen zweiten Pod ein, Rezept OpenCloud H.3). Ein Tag-Bump startet OpenCloud neu und bricht einen laufenden Backup-Lauf ab. Daher nur nach Freigabe im Dependency Dashboard, Merge abends nach dem naechtlichen Lauf.",
+      "matchFileNames": ["apps/pantheon/opencloud/opencloud/deployment.yaml"],
+      "matchPackageNames": ["docker.io/rclone/rclone"],
+      "dependencyDashboardApproval": true,
+      "addLabels": ["opencloud-restart"]
+    },
+    {
       "description": "Keycloak: nur X.Y.Z. Minor/Major migrieren das DB-Schema -> On-Demand-Backup vorher (Rezept OpenCloud Teil L).",
       "matchPackageNames": ["quay.io/keycloak/keycloak"],
       "allowedVersions": "/^\\d+\\.\\d+\\.\\d+$/"
