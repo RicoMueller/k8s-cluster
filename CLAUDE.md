@@ -73,6 +73,6 @@ Monatlich am letzten Sonntag (nächstes, abweichend: 10.01.2027). Arbeitsgrundla
 
 ## Laufendes Vorhaben
 
-**OpenCloud** (Dateiablage statt Dropbox, Dropbox wird danach gekündigt): `docs/rezepte/rezept-opencloud-pantheon.md`. Der Stand steht im Blockplan des Rezepts. **Stand 29.11.2026:** Speichertest der QNAP im Wartungsfenster bestanden (Speicher reduziert, Lesetest über OpenCloud und NFS ohne Abweichungen). Weiter mit Block G: G.4 nachholen (`mig-repair-2`, danach vollständige Hash-Prüfung); Dropbox erst nach abgeschlossenem G.4 kündigen. Blöcke laufen bis zum nächsten ⏸ HALT durch; Schritte für Rico mit kopierfertigem Block oder genauem Klickpfad übergeben. `cloudflared` führt nur Rico aus.
+**OpenCloud** (Dateiablage statt Dropbox, Dropbox wird danach gekündigt): `docs/rezepte/rezept-opencloud-pantheon.md`. Der Stand steht im Blockplan des Rezepts. **Stand 30.11.2026:** Block G ✅ (Speichertest der QNAP bestanden, `mig-check-3` ohne Abweichung). Weiter mit Block H (Backup); Dropbox erst nach Block I und dem Entscheidungstor in J kündigen. Blöcke laufen bis zum nächsten ⏸ HALT durch; Schritte für Rico mit kopierfertigem Block oder genauem Klickpfad übergeben. `cloudflared` führt nur Rico aus.
 
 AFFiNE ist abgeschlossen (`docs/rezepte/rezept-affine-pantheon.md`); offen ist dort nur der erste Renovate-Pull-Request.
