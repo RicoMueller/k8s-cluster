@@ -217,6 +217,10 @@ spec:
           env:
             - name: RUN_AT
               value: "01:17"             # UTC = 02:17 MEZ, vor Paperless (03:00 MEZ)
+            # Überschreibt filename_encoding des crypt-Remotes "offsite" aus dem Secret: base64 lässt
+            # 175 Byte Klartext je Name zu (base32: 143), die Storage Box erlaubt 255 Byte (H.3).
+            - name: RCLONE_CONFIG_OFFSITE_FILENAME_ENCODING
+              value: base64
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true

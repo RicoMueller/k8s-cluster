@@ -44,8 +44,12 @@ data:
         # --links: storage/metadata enthält symbolische Links (Spaces, Freigaben); ohne die Option
         # überspringt rclone sie, mit ihr landen sie als .rclonelink-Dateien im Backup und
         # werden beim Zurückspielen mit --links wieder zu Links.
+        # nats (Warteschlange, ID-Cache) ändert sich im Sekundentakt und wird von einer neuen Instanz
+        # selbst aufgebaut; search ist der Suchindex (nach Restore: opencloud search index).
+        # Ohne Ausschluss endet jeder Lauf mit Fehlern, und rclone sync löscht dann am Ziel nichts.
         rclone sync /data offsite:data --links \
           --exclude "/thumbnails/**" --exclude "/storage/users/uploads/**" \
+          --exclude "/nats/**" --exclude "/search/**" \
           --backup-dir "offsite:archive/$DAY/data" \
           --transfers 4 --checkers 4 --retries 5 --low-level-retries 20 \
           --bwlimit "07:00,4M 22:30,off" \
