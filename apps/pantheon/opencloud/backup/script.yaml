@@ -11,7 +11,7 @@ data:
   # An-/Aus-Schalter (30.11.2026): "an" oder "aus". Wirkt ohne Neustart etwa 1–2 Minuten nach dem
   # Flux-Abgleich. "aus" bricht einen laufenden Lauf ab und startet keinen neuen; "an" setzt einen
   # abgebrochenen Lauf sofort fort (rclone überträgt nur, was noch fehlt), sonst gilt der Zeitplan.
-  schalter: aus
+  schalter: an
   # Schleife des Sidecars: ruft jede Minute takt.sh auf. takt.sh wird bei jedem Aufruf neu gelesen,
   # Änderungen daran wirken also ohne Neustart.
   loop.sh: |
