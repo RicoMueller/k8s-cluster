@@ -73,6 +73,6 @@ Monatlich am letzten Sonntag (nächstes, abweichend: 10.01.2027). Arbeitsgrundla
 
 ## Laufendes Vorhaben
 
-**OpenCloud** (Dateiablage statt Dropbox, Dropbox wird danach gekündigt): `docs/rezepte/rezept-opencloud-pantheon.md`. Der Stand steht im Blockplan des Rezepts. **Stand 03.12.2026:** Block H ✅ (Off-site-Backup als Sidecar `offsite` im OpenCloud-Pod, Erstlauf fertig, Restore-Probe OK; An-/Aus-Schalter `schalter` in `apps/pantheon/opencloud/backup/script.yaml`). Offen: Kontrolle `migration-rename` für Dropbox. Weiter mit Block I (Umstieg); Dropbox erst nach Block I und dem Entscheidungstor in J kündigen. Blöcke laufen bis zum nächsten ⏸ HALT durch; Schritte für Rico mit kopierfertigem Block oder genauem Klickpfad übergeben. `cloudflared` führt nur Rico aus.
+**OpenCloud** (Dateiablage statt Dropbox, Dropbox wird danach gekündigt): `docs/rezepte/rezept-opencloud-pantheon.md`. Der Stand steht im Blockplan des Rezepts. **Stand 03.12.2026:** Block H ✅ (Off-site-Backup als Sidecar `offsite` im OpenCloud-Pod, Erstlauf fertig, Restore-Probe OK; An-/Aus-Schalter `schalter` in `apps/pantheon/opencloud/backup/script.yaml`). Weiter mit Block I (Umstieg); Dropbox erst nach Block I und dem Entscheidungstor in J kündigen. Blöcke laufen bis zum nächsten ⏸ HALT durch; Schritte für Rico mit kopierfertigem Block oder genauem Klickpfad übergeben. `cloudflared` führt nur Rico aus.
 
 AFFiNE ist abgeschlossen (`docs/rezepte/rezept-affine-pantheon.md`); offen ist dort nur der erste Renovate-Pull-Request.

@@ -2676,7 +2676,7 @@ Die Probe vergleicht nur Hashes, ohne Inhalte auszugeben: `/config/opencloud.yam
 | Off-site-Secret | `ENC[` | ✅ `rclone.conf`, `id_ed25519` (Sub-Account `u620152-sub3`) |
 | Sidecar ausgerollt | 2/2 Running | ✅ 30.11. (`e3e8c33`, Renovate-Regel `18a47d1`) |
 | Erste Läufe | ohne Fehler | ❌ → korrigiert 30.11.: Links übersprungen (`9cbab00`), nats/search-Fehler, überlange Namen und Papierkorb (`d0a99f2`, base64, Stolperstein 41); `migration-rename`: 3 Namen in OpenCloud gekürzt, Kontrolle 0 (`mig-rename-1`); Teil-Upload mit base32 bei Hetzner gelöscht |
-| Kontrolle Dropbox nach Handumbenennung | Namen über 175 Byte: 0 | ⏳ `mig-rename-2` (30.11.) zweimal an `Error (504)` von Dropbox gescheitert, nichts verändert; Wiederholung offen |
+| Kontrolle Dropbox nach Handumbenennung | Namen über 175 Byte: 0 | ✅ `mig-rename-3` (03.12.): 96 166 Dateien, Dropbox 0, OpenCloud 0, nichts umbenannt. Vorher `mig-rename-2` (30.11.) zweimal an `Error (504)` von Dropbox gescheitert, nichts verändert |
 | An-/Aus-Schalter | wirkt in 1–2 Minuten | ✅ `e9033c6`; aus/an je 3×, Lauf jedes Mal sauber angehalten und fortgesetzt |
 | Erstlauf | „Lauf fertig" | ✅ Start 30.11. 15:50 UTC (nach 7 min angehalten), 30.11. 22:01 UTC → 03.12. 13:40 UTC, netto ~58 h, zweimal pausiert, ~998 GiB (371 + 337 + 290); 2 × `connection reset by peer` (Storage Box), folgenlos |
 | Zweiter Lauf | kurz | ✅ 03.12. 13:41–13:44 UTC, 64 KiB, ohne Fehler; nächster Lauf 04.12. 01:17 UTC |
@@ -3036,7 +3036,7 @@ Reihenfolge = empfohlene Priorität, jeweils mit dem Risiko bis dahin.
 - **Korrekturen am Entwurf:** `--links` für die Links in `storage/metadata`; Ausschlüsse `nats`, `search`, `.Trash`, `.oc-tmp`; `--checkers 4` (10 Verbindungen je Sub-Account); Bandbreitenzeiten in UTC; Archiv nach Ordnerdatum statt `--min-age` (Stolperstein 42); crypt-Namen base64 und Modus `rename` in F.2 (Stolperstein 41, Stolperstein 35 angepasst); Restore-Probe mit busybox-kompatibler Größenangabe (Stolperstein 43).
 - **H.4** per `kubectl exec` im Sidecar; **H.5** mit `--links`, gleicher Namenskodierung und Suchindex-Neuaufbau.
 - Messwerte zum Erstlauf (Upload, `.mlock`-Dateien), Stolperstein 15 und Definition of Done Punkt 2 auf den Sidecar umgestellt.
-- **Ergebnisprotokoll H** ausgefüllt, Blockplan: H ✅ 03.12.2026. Offen: Kontrolle `migration-rename` für Dropbox (Dropbox antwortete am 30.11. mit `Error (504)`).
+- **Ergebnisprotokoll H** ausgefüllt, Blockplan: H ✅ 03.12.2026. Kontrolle `migration-rename` für Dropbox am 03.12. nachgeholt (`mig-rename-3`: 0 / 0).
 
 **1.4 (30.11.2026)** — Block G abgeschlossen.
 - **G.4b:** Abschluss nach dem Speichertest der QNAP (Wartungsfenster 29.11.2026, ein Riegel): Lesetest 0/0, `mig-repair-2` 4 abweichend (1 Änderung in Dropbox, 3 im November falsch geschrieben) und repariert, `mig-check-3` 0 Abweichungen. Neubewertung von `mig-repair-1`: überwiegend Lesefehler aus dem Cache der QNAP.
