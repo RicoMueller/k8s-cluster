@@ -106,7 +106,11 @@ data:
         a=$(sha1sum /config/opencloud.yaml | cut -d' ' -f1)
         b=$(rclone cat offsite:config/opencloud.yaml | sha1sum | cut -d' ' -f1)
         [ "$a" = "$b" ] && echo "RESTORE_CONFIG_OK" || echo "RESTORE_CONFIG_MISMATCH"
-        F=$(cd /data && find storage -type f -size +1M | head -1)
+        # busybox-find kennt kein "+1M": Größe in 512-Byte-Blöcken (+2048 = über 1 MiB). Ohne Treffer
+        # abbrechen, sonst liest "rclone cat offsite:data/" das ganze Backup (03.12.2026).
+        F=$(cd /data && find storage -type f -size +2048 ! -path "*/.Trash/*" ! -path "*/.oc-tmp/*" \
+          ! -path "storage/users/uploads/*" | head -1)
+        [ -n "$F" ] || { echo "RESTORE_DATA_KEINE_DATEI"; exit 1; }
         a=$(sha1sum "/data/$F" | cut -d' ' -f1)
         b=$(rclone cat "offsite:data/$F" | sha1sum | cut -d' ' -f1)
         [ "$a" = "$b" ] && echo "RESTORE_DATA_OK" || echo "RESTORE_DATA_MISMATCH"
