@@ -4,7 +4,7 @@
 >
 > Das Rezept ist in **Blöcke** geschnitten, die Claude Code jeweils in einem Stück abarbeitet. Unterbrechungen gibt es nur an den markierten **⏸ HALT**-Punkten — dort, wo Rico eingreifen muss (Secrets, Weboberflächen, `cloudflared`, Geräte, unumkehrbare Entscheidungen). Ablageort im Repo: `docs/rezepte/rezept-opencloud-pantheon.md`.
 
-*Rezeptversion: 1.4 — 30.11.2026 · Cluster: Pantheon · Zielversion: OpenCloud 9.1.x (Production-Linie; bis 18.11.2026 7.2.x)*
+*Rezeptversion: 1.5 — 03.12.2026 · Cluster: Pantheon · Zielversion: OpenCloud 9.1.x (Production-Linie; bis 18.11.2026 7.2.x)*
 
 > **Status:** Nicht live verifiziert. Version 1.2 enthält die Ergebnisse und Entscheidungen aus Teil 0 (16.11.2026, Details in `apps/pantheon/opencloud/UPSTREAM.md`). Version 1.1 ist gegen den Repository-Stand vom 16.11.2026 abgeglichen (Commit `1a72f8c`): Gateway nur mit HTTP-Listener `http`, cert-manager über `infrastructure-cert-manager`, Tunnel `pantheon-apps` mit Catch-all auf `cilium-gateway-pantheon-gateway:80`, `.sops.yaml` verschlüsselt `data`/`stringData` in jeder `*.yaml`, IONOS-SMTP für AFFiNE live seit 13.11.2026 (SPF, DKIM `s1-ionos`, DMARC `p=none`). Faktenbasis OpenCloud: Dokumentation 7.2 (Keycloak-, External-IdP-, PosixFS-, Notifications-, App-Token-, Link-Passwort-Seiten), README von `opencloud-eu/opencloud-compose`, Releases `opencloud-eu/opencloud` (7.2.3 vom 06.08.2026), rclone-WebDAV-Doku. Was sich nur aus den Compose-Dateien selbst ergibt (Images, Realm-Datei, LDAP-Seed, CSP), gleicht Claude Code in **Teil 0** gegen das Upstream-Repo ab und trägt es ein. Nach jedem Block die Erwartungswerte mit den echten Ausgaben abgleichen (Ergebnisprotokoll am Blockende).
 
@@ -113,7 +113,7 @@ Claude Code trägt die Ist-Werte direkt in die Rezeptdatei ein und committet sie
 | E ✅ 20.11.2026 | Sicherheits-Gate, DNS-Routen, externe Prüfungen, Geräte | ~20 Min | ~20 Min | 2 | von außen + Apps |
 | F ✅ 23.11.2026 | Dropbox-Zugang, Testkopie, Vorbefüllung aus PrivateCloud (F.4a), Vollkopie | ~20 Min | ~30 Min + Laufzeit (Tage) | 1 | Kopie läuft im Hintergrund |
 | G ✅ 30.11.2026 (⏸ 24.–29.11.2026 wegen gekippter Bits, G.4b) | Delta-Lauf, Hash-Prüfung, Reparatur, Bericht | — | ~30 Min + Prüfläufe (Stunden) | 0 | — |
-| H | Off-site-Ziel, QNAP-Snapshots, Backup-Job, Restore-Probe | ~20 Min | ~40 Min + Erstlauf (Tage) | 1 | Backup aktiv |
+| H ✅ 03.12.2026 | Off-site-Ziel, QNAP-Snapshots, Backup als Sidecar, Restore-Probe | ~20 Min | ~40 Min + Erstlauf (Tage) | 1 | Backup aktiv |
 | I | Dropbox einfrieren, Schlusskopie, Geräte umstellen, Freigaben | 30–60 Min | ~15 Min | 2 | Dropbox ruht |
 | J | Entscheidungstor, Dropbox-App deinstallieren, Abo kündigen, Aufräumen | ~20 Min | ~10 Min | — | Migrationsreste entfernt |
 | K | Tika (Volltextsuche), Nachindizierung | — | ~30 Min | 0 | Suche in Dokumentinhalten |
@@ -122,7 +122,7 @@ Claude Code trägt die Ist-Werte direkt in die Rezeptdatei ein und committet sie
 
 > **Laufzeiten bei 1,5–3 TB.** Die Vollkopie (F) hängt an der Download-Bandbreite des Anschlusses, der erste Off-site-Lauf (H) an der Upload-Bandbreite. Faustregel: 100 Mbit/s ≈ 1 TB pro Tag. Bei 2 TB und 250 Mbit/s Download ≈ 1 Tag Kopie; bei 40 Mbit/s Upload ≈ 5 Tage Off-site-Erstlauf. Teil 0 rechnet das mit den echten Werten aus.
 
-> **⚠️ Stolperstein 15 — Wartungsfenster während langer Läufe.** Während Vollkopie (F/G) und erstem Off-site-Lauf (H) keine Talos-/Node-Wartung einplanen. Ein Node-Drain beendet den Job-Pod; beide Läufe sind wiederaufsetzbar, verlieren aber Stunden. Vor dem nächsten Wartungsfenster prüfen: `kubectl get jobs -n opencloud`.
+> **⚠️ Stolperstein 15 — Wartungsfenster während langer Läufe.** Während Vollkopie (F/G) und erstem Off-site-Lauf (H) keine Talos-/Node-Wartung einplanen. Ein Node-Drain beendet den Job-Pod; beide Läufe sind wiederaufsetzbar, verlieren aber Stunden. Vor dem nächsten Wartungsfenster prüfen: `kubectl get jobs -n opencloud`. Seit 1.5 läuft das Off-site-Backup als Sidecar im OpenCloud-Pod (H.3): Vor einer Wartung den Schalter auf `aus` setzen oder prüfen, dass kein Lauf aktiv ist (`kubectl logs -n opencloud deploy/opencloud -c offsite --tail=3`).
 
 ---
 
@@ -281,7 +281,7 @@ Claude Code trägt die Ist-Werte direkt in die Rezeptdatei ein und committet sie
 > | Schicht | Was | Wiederherstellung |
 > |---|---|---|
 > | 1. QNAP-Snapshots (täglich, 14 Tage) | LUNs von `opencloud-data` (inkl. `idm`) und `opencloud-config` | Vollständig inkl. Extended Attributes, Freigaben, Versionen |
-> | 2. Off-site, nächtlich, **rclone crypt** → Storage Box (eigener Sub-Account) | Dateibaum inkl. `idm/idm.boltdb`, Config-PVC; geänderte/gelöschte Dateien 30 Tage im Archiv (`--backup-dir`) | Dateien vollständig; Freigaben/Versionen gehen verloren (Restore = Assimilation in frische Instanz) |
+> | 2. Off-site, nächtlich, **rclone crypt** → Storage Box (eigener Sub-Account), seit 1.5 als Sidecar im OpenCloud-Pod (H.3) | Dateibaum inkl. `idm/idm.boltdb`, Config-PVC; geänderte/gelöschte Dateien 30 Tage im Archiv (`--backup-dir`) | Dateien vollständig; Freigaben/Versionen gehen verloren (Restore = Assimilation in frische Instanz) |
 > | 3. Barman (bestehend) | DB `keycloak` | PITR wie bei AFFiNE |
 >
 > **Bewusst akzeptiert:** Beide Kopien sind *crash-konsistent* (kein Stopp der Instanz) — RPO 24 h. Für eine Ein-Personen-Dateiablage vertretbar; eine nachts geänderte Datei ist im Zweifel in der nächsten Nacht konsistent.
@@ -644,7 +644,7 @@ Erwartet frei danach: **≈ 5,5 TB** — *korrigiert ≈ 5,3 TB: Transfer lag in
 >
 > **Hinweis zur Langlebigkeit:** Das Archiv ist ein gewöhnliches rclone-crypt-Archiv. Wiederherstellen von jedem Rechner mit rclone: beide Remotes wie in Schritt 2 mit denselben drei Geheimnissen anlegen, dann `rclone copy "urdasot-archiv:Urda Sot" ZIEL`.
 >
-> **⚠️ Stolperstein 35 — rclone crypt und lange Dateinamen.** Der verschlüsselte Name ist länger als der Klartext; ab ≈ 143 Zeichen überschreitet er die 255 Byte, die WebDAV bei Hetzner zulässt → dauerhaft `403 Forbidden`. Abhilfe einzeln wie in Schritt 3; für Block H (Backup von OpenCloud) gilt dieselbe Grenze — dort `filename_encoding = base32768` prüfen.
+> **⚠️ Stolperstein 35 — rclone crypt und lange Dateinamen.** Der verschlüsselte Name ist länger als der Klartext; ab ≈ 143 Zeichen überschreitet er die 255 Byte, die WebDAV bei Hetzner zulässt → dauerhaft `403 Forbidden`. Abhilfe einzeln wie in Schritt 3; für Block H (Backup von OpenCloud) gilt dieselbe Grenze — gelöst mit base64 und gekürzten Namen (Stolperstein 41; base32768 hilft bei einer Grenze in Byte nicht).
 >
 > **⚠️ Stolperstein 36 — stille Lesefehler über SMB im WLAN.** Beim Upload kam eine Datei (gleiche Größe) mit falschem Inhalt an, bei der Prüfung lieferte eine andere einmal falsche Daten. rclone crypt sichert jeden Block mit Poly1305 — ein Fehler auf der Storage Box wäre beim Entschlüsseln aufgefallen, die Daten waren also schon beim Lesen falsch. Darum vor jedem Löschen der Quelle `rclone check --download`, nie nur Größe/Anzahl.
 >
@@ -2224,10 +2224,11 @@ grep -n '| Freier Speicher nach 0.6 |' docs/rezepte/rezept-opencloud-pantheon.md
 | `check` | Dropbox-Hashes per API (`hashsum`), dann jede Datei über WebDAV lesen und vergleichen (`checksum --download`) (G.3) | 23.11. |
 | `repair` | wie `check`, abweichende/fehlende Dateien mit `--files-from --ignore-times` neu aus Dropbox, nur diese nachprüfen (G.4a) | 24.11. |
 | `readtest` | große Dateien (`MIN_SIZE`) `PASSES`-mal über OpenCloud und NFS lesen, Abweichungen je Datei zählen — Diagnose gekippter Bits (G.4b) | 24.11. |
+| `rename` | Dateinamen über 175 Byte in Dropbox und OpenCloud kürzen (Stamm auf 140 Byte, Endung bleibt), Testordner aus F.4 löschen, Kontrolle zählt verbleibende Namen — Grenze des Off-site-Backups (H.3, Stolperstein 41). In Dropbox nur Kontrolle: die App darf nicht schreiben | 30.11. |
 
 Gemeinsam: `--tpslimit 12` (nur Dropbox), `--retries 10`, `--low-level-retries 20`, **`--timeout 1h`** (Stolperstein 39), Ausschluss eines gelöschten Altordners (`X_PRIV`/`X_ROOT`). Listen mit Dateipfaden entstehen nur im Pod (`/work`), nie im Repository (öffentlich).
 
-`apps/pantheon/opencloud/migration/cronjobs.yaml` — suspendierte CronJobs, je `MODE` einer (`migration-probe`, `-test`, `-seed`, `-copy`, `-check`, `-repair`, `-readtest`), identisch bis auf Name, `MODE` und die Zusätze für `seed`/`readtest` (NFS-Volume, siehe F.4a). Vorlage `migration-copy`:
+`apps/pantheon/opencloud/migration/cronjobs.yaml` — suspendierte CronJobs, je `MODE` einer (`migration-probe`, `-test`, `-seed`, `-copy`, `-check`, `-repair`, `-readtest`, `-rename`), identisch bis auf Name, `MODE` und die Zusätze für `seed`/`readtest` (NFS-Volume, siehe F.4a). Vorlage `migration-copy`:
 
 ```yaml
 apiVersion: batch/v1
@@ -2600,173 +2601,53 @@ Claude Code nennt Rico im HALT die zwei LUN-Namen.
 
 > **⚠️ Stolperstein 13 — Ziel nie die Wurzel des Sub-Accounts.** `remote = storagebox:opencloud` zeigt auf ein **Unterverzeichnis**. Ein `sync` auf die Wurzel löscht dort alles, was nicht in der Quelle liegt — inklusive `.ssh/authorized_keys` (Paperless, 33 Tage unbemerkt).
 
-## H.3 — Off-site-CronJob *(Claude Code)*
+## H.3 — Off-site-Backup als Sidecar *(Claude Code)*
 
-`apps/pantheon/opencloud/backup/script.yaml`:
+> **Abweichung vom Entwurf (30.11.2026, Variante A, Entscheidung Rico).** Der Entwurf sah einen CronJob mit eigenem Pod und `podAffinity` vor. Trident hängt ein iSCSI-Volume aber nicht in einen zweiten Pod ein (`already mounted`, wie bei `migration-check` in F.2). Das Backup läuft deshalb als **Sidecar `offsite` im OpenCloud-Pod** und liest die Volumes dort nur lesend mit. **Maßgeblich sind die Dateien im Repository**; hier steht, was sie tun und warum.
 
-```yaml
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: opencloud-offsite-script
-  namespace: opencloud
-data:
-  offsite.sh: |
-    #!/bin/sh
-    set -eu
-    cp /secret/rclone.conf /work/rclone.conf
-    cp /secret/id_ed25519 /work/id_ed25519 && chmod 600 /work/id_ed25519
-    export RCLONE_CONFIG=/work/rclone.conf HOME=/work
-    DAY=$(date +%F)
-    case "$MODE" in
-      backup)
-        rclone sync /data offsite:data \
-          --exclude "/thumbnails/**" --exclude "/storage/users/uploads/**" \
-          --backup-dir "offsite:archive/$DAY/data" \
-          --transfers 4 --checkers 8 --retries 5 --low-level-retries 20 \
-          --bwlimit "08:00,4M 23:30,off" \
-          --stats 15m --stats-one-line --stats-log-level NOTICE
-        rclone sync /config offsite:config --backup-dir "offsite:archive/$DAY/config"
-        rclone delete offsite:archive --min-age 30d --rmdirs
-        date -u +%FT%TZ > /work/last-success
-        rclone copyto /work/last-success offsite:last-success
-        ;;
-      verify)
-        echo "letzter Erfolg: $(rclone cat offsite:last-success 2>/dev/null || echo NIE)"
-        rclone lsd offsite:
-        # Restore-Probe ohne Inhalte auszugeben: nur Hashes vergleichen
-        a=$(sha1sum /config/opencloud.yaml | cut -d' ' -f1)
-        b=$(rclone cat offsite:config/opencloud.yaml | sha1sum | cut -d' ' -f1)
-        [ "$a" = "$b" ] && echo "RESTORE_CONFIG_OK" || echo "RESTORE_CONFIG_MISMATCH"
-        F=$(cd /data && find storage -type f -size +1M | head -1)
-        a=$(sha1sum "/data/$F" | cut -d' ' -f1)
-        b=$(rclone cat "offsite:data/$F" | sha1sum | cut -d' ' -f1)
-        [ "$a" = "$b" ] && echo "RESTORE_DATA_OK" || echo "RESTORE_DATA_MISMATCH"
-        ;;
-    esac
-```
+| Datei | Inhalt |
+|---|---|
+| `apps/pantheon/opencloud/backup/opencloud-offsite-secret.yaml` | Secret `opencloud-offsite` aus H.2 (`rclone.conf`, `id_ed25519`), SOPS |
+| `apps/pantheon/opencloud/backup/script.yaml` | ConfigMap `opencloud-offsite-script`: `schalter`, `loop.sh`, `takt.sh`, `offsite.sh` |
+| `apps/pantheon/opencloud/opencloud/deployment.yaml` | Container `offsite` (`docker.io/rclone/rclone:1.76.0`), Volumes `offsite-secret`, `offsite-script`, `offsite-work` (emptyDir), Annotation `pantheon.rm-it.org/config-revision` |
+| `renovate.json` | Regel für rclone in diesem Deployment: nur nach Freigabe im Dependency Dashboard, Label `opencloud-restart` (ein Tag-Bump startet OpenCloud neu und bricht einen Lauf ab) |
 
-> Ausschlusspfade an die tatsächlichen Namen aus H.1 anpassen. `/data` entspricht `/var/lib/opencloud`.
+**Ablauf im Sidecar.** `loop.sh` ruft jede Minute `takt.sh` auf. `takt.sh` liest den Schalter, startet einen fälligen Lauf im Hintergrund (nie zwei gleichzeitig) und schreibt Statuszeilen mit `==` ins Log. Der erste Lauf beginnt direkt nach dem Start des Containers, danach täglich um `RUN_AT=01:17` (UTC, = 02:17 MEZ, vor Paperless). Die ConfigMap ist als Verzeichnis eingehängt (kein `subPath`): Schalter, `takt.sh` und `offsite.sh` wirken ohne Neustart. Nur eine Änderung an `loop.sh` braucht einen Neustart über die Annotation `config-revision`.
 
-`apps/pantheon/opencloud/backup/cronjobs.yaml` — `opencloud-offsite` (aktiv, nachts) und `opencloud-offsite-verify` (suspendiert). Vorlage:
+**An-/Aus-Schalter** (Schlüssel `schalter` in der ConfigMap, `an`/`aus`, per Commit und Push): `aus` beendet einen laufenden rclone-Prozess etwa 1–2 Minuten nach dem Flux-Abgleich und startet keinen neuen; `an` setzt einen angehaltenen Lauf sofort fort, rclone überträgt nur, was noch fehlt. Im Erstlauf zweimal benutzt (Ergebnisprotokoll). Vor Wartungsfenstern ausschalten (Stolperstein 15).
 
-```yaml
-apiVersion: batch/v1
-kind: CronJob
-metadata:
-  name: opencloud-offsite
-  namespace: opencloud
-spec:
-  schedule: "17 2 * * *"
-  timeZone: Europe/Berlin
-  concurrencyPolicy: Forbid            # der erste Lauf dauert Tage -> keine Überlappung
-  successfulJobsHistoryLimit: 3
-  failedJobsHistoryLimit: 3
-  jobTemplate:
-    spec:
-      backoffLimit: 1
-      template:
-        spec:
-          restartPolicy: Never
-          securityContext:
-            runAsNonRoot: true
-            runAsUser: 1000
-            runAsGroup: 1000
-            fsGroup: 1000
-            seccompProfile:
-              type: RuntimeDefault
-          affinity:
-            podAffinity:                 # RWO-Volumes des OpenCloud-Pods -> gleicher Node
-              requiredDuringSchedulingIgnoredDuringExecution:
-                - labelSelector:
-                    matchLabels:
-                      app: opencloud
-                  topologyKey: kubernetes.io/hostname
-          containers:
-            - name: rclone
-              # renovate: datasource=docker depName=docker.io/rclone/rclone
-              image: docker.io/rclone/rclone:__RCLONE_TAG__
-              imagePullPolicy: IfNotPresent
-              command: ["/bin/sh", "/script/offsite.sh"]
-              env:
-                - name: MODE
-                  value: backup
-              securityContext:
-                allowPrivilegeEscalation: false
-                capabilities:
-                  drop: ["ALL"]
-              volumeMounts:
-                - name: data
-                  mountPath: /data
-                  readOnly: true
-                - name: config
-                  mountPath: /config
-                  readOnly: true
-                - name: secret
-                  mountPath: /secret
-                  readOnly: true
-                - name: script
-                  mountPath: /script
-                  readOnly: true
-                - name: work
-                  mountPath: /work
-              resources:
-                requests:
-                  memory: 256Mi
-                  cpu: 100m
-                limits:
-                  memory: 1Gi
-          volumes:
-            - name: data
-              persistentVolumeClaim:
-                claimName: opencloud-data
-                readOnly: true
-            - name: config
-              persistentVolumeClaim:
-                claimName: opencloud-config
-                readOnly: true
-            - name: secret
-              secret:
-                secretName: opencloud-offsite
-                defaultMode: 0440        # mit fsGroup 1000 lesbar; das Skript kopiert und setzt 600
-            - name: script
-              configMap:
-                name: opencloud-offsite-script
-            - name: work
-              emptyDir: {}
-```
+**`offsite.sh`, Modus `backup`:**
+- `rclone sync /data offsite:data --links`: `--links` sichert die symbolischen Links in `storage/metadata` (Spaces, Freigaben) als `.rclonelink`-Dateien; ohne die Option überspringt rclone sie.
+- **Ausschlüsse** (H.1): `/thumbnails/**`, `/storage/users/uploads/**`, `/nats/**` (ändert sich im Sekundentakt, baut eine neue Instanz selbst auf), `/search/**` (Suchindex, H.5), `/storage/users/users/*/.Trash/**` und `/storage/users/users/*/.oc-tmp/**` (Papierkorb und laufende Uploads; decken OpenCloud und die QNAP-Snapshots ab). Ohne sie endete jeder Lauf mit Fehlern — und `rclone sync` löscht nach Fehlern am Ziel nichts.
+- `--backup-dir offsite:archive/<Tag>/data`, `--transfers 4 --checkers 4` (die Storage Box erlaubt 10 Verbindungen), `--bwlimit "07:00,4M 22:30,off"` (UTC; tagsüber 4 MiB/s).
+- `rclone sync /config offsite:config` (ohne `lost+found`).
+- **Archiv nach dem Namen des Tagesordners aufräumen** (älter als 30 Tage → `rclone purge`), nicht mit `--min-age` (Stolperstein 42).
+- Am Ende `last-success` lokal und bei Hetzner.
 
-`opencloud-offsite-verify`: gleiche Vorlage, `suspend: true`, `MODE=verify`.
+**Dateinamen.** Die Umgebungsvariable `RCLONE_CONFIG_OFFSITE_FILENAME_ENCODING=base64` überschreibt die Voreinstellung base32 des crypt-Remotes: 175 statt 143 Byte Klartext je Name (Stolperstein 41). Dateinamen über 175 Byte hat `migration-rename` (F.2) in OpenCloud gekürzt; in Dropbox benennt Rico sie von Hand um (die Dropbox-App hat nur Leserechte), Kontrolle mit demselben Job.
+
+> **Konsistenz.** Laut OpenCloud-Doku braucht ein konsistentes Backup einen Stopp oder Snapshot. Das Off-site-Backup bleibt crash-konsistent (Architekturentscheidung 7); die vollständige Kopie liefern die QNAP-Snapshots.
 
 ```bash
+# Prüfung nach jeder Änderung
 kubectl kustomize apps/pantheon/opencloud/ > /dev/null && echo BUILD_OK
-grep -rn '__[A-Z_]*__' apps/pantheon/opencloud/ || echo NO_PLACEHOLDERS
-O=apps/pantheon/opencloud
-git add "$O/backup" "$O/kustomization.yaml"
-git commit -m "feat(opencloud): add nightly encrypted offsite backup"
-git show --stat HEAD                   # Rico zeigen, Freigabe abwarten
-git pull --rebase && git push
-flux reconcile kustomization flux-system --with-source
-
-# Erstlauf sofort anstoßen (dauert bei 1,5–3 TB Tage; Hochrechnung aus Teil 0.5; nachts ohne Bandbreitenlimit)
-kubectl create job -n opencloud --from=cronjob/opencloud-offsite offsite-initial
-kubectl wait -n opencloud --for=condition=Ready pod -l job-name=offsite-initial --timeout=10m
-kubectl logs -n opencloud job/offsite-initial -c rclone --tail=5
-# Erwartung: rclone überträgt
+kubectl get pod -n opencloud -l app=opencloud                # Erwartung: 2/2 Running
+kubectl logs -n opencloud deploy/opencloud -c offsite --tail=5 | grep -v 'host key'
+# Erwartung: "== Lauf beginnt …" bzw. "== Schalter AUS …"; alle 15 Minuten eine Statuszeile
+kubectl exec -n opencloud deploy/opencloud -c offsite -- ps -o pid,args
+# Erwartung bei laufendem Backup: "rclone sync /data offsite:data …"
 ```
 
-> Ein nächtlicher Lauf, der in den noch laufenden Erstlauf fällt, wird wegen `concurrencyPolicy: Forbid` übersprungen — gewollt.
-
-**Nach Abschluss des Erstlaufs** (neue Claude-Code-Sitzung, Startprompt „Führe H.4 aus"):
+> **Laufzeit Erstlauf (gemessen).** Upload nachts ~6,35 MiB/s (≈ 53 Mbit/s), tagsüber gebremst 4 MiB/s → ~400 GiB pro Tag. Dazu kommen ~108 000 leere `.mlock`-Dateien neben den Nutzerdateien, die über SFTP je einen eigenen Schreibvorgang brauchen (~1 300 pro Minute, gut 1 h am Ende des Erstlaufs). Die „ETA" in rclones Statuszeile taugt nicht, solange rclone noch zählt; der Gesamtwert wächst dann mit.
 
 ## H.4 — Restore-Probe
 
 ```bash
-kubectl create job -n opencloud --from=cronjob/opencloud-offsite-verify offsite-verify-1
-kubectl wait -n opencloud --for=condition=complete job/offsite-verify-1 --timeout=30m
-kubectl logs -n opencloud job/offsite-verify-1
-# Erwartung: "letzter Erfolg: <Datum>", RESTORE_CONFIG_OK, RESTORE_DATA_OK
+kubectl exec -n opencloud deploy/opencloud -c offsite -- env MODE=verify sh /script/offsite.sh 2>&1 | grep -v 'host key'
+# Erwartung: "letzter Erfolg: <Datum>", Ordner archive/config/data, RESTORE_CONFIG_OK, RESTORE_DATA_OK
 ```
+
+Die Probe vergleicht nur Hashes, ohne Inhalte auszugeben: `/config/opencloud.yaml` und die erste Datei über 1 MiB unter `storage` (Papierkorb und laufende Uploads ausgenommen). Findet sie keine Datei, bricht sie mit `RESTORE_DATA_KEINE_DATEI` ab (Stolperstein 43).
 
 ## H.5 — Wiederherstellungs-Stufen (beschrieben, im Ernstfall anwenden)
 
@@ -2775,16 +2656,32 @@ kubectl logs -n opencloud job/offsite-verify-1
 | Einzelne Datei versehentlich gelöscht | OpenCloud-Papierkorb; sonst QNAP-Snapshot (LUN klonen, Datei herausholen) oder `offsite:archive/<Tag>/data/…` |
 | Datei-Version gestern | OpenCloud-Versionen; sonst `offsite:archive/<Tag>` |
 | Daten-LUN defekt, QNAP lebt | QNAP-Snapshot zurückrollen (OpenCloud vorher auf 0 skalieren) → vollständig inkl. Freigaben |
-| QNAP verloren | Neue Instanz nach diesem Rezept; `offsite:config` nach `/etc/opencloud` und `offsite:data/idm` nach `/var/lib/opencloud/idm` (gleicher Stand wie die Config — Konten behalten ihre IDs), Keycloak-DB per Barman; Dateien aus `offsite:data` in den Space-Pfad kopieren, OpenCloud starten → **Assimilation**. Freigaben und Versionen sind verloren, Dateien vollständig. |
+| QNAP verloren | Neue Instanz nach diesem Rezept; `offsite:config` nach `/etc/opencloud` und `offsite:data/idm` nach `/var/lib/opencloud/idm` (gleicher Stand wie die Config — Konten behalten ihre IDs), Keycloak-DB per Barman; Dateien aus `offsite:data` mit `--links` in den Space-Pfad kopieren (`.rclonelink` → Links), OpenCloud starten → **Assimilation**. Suchindex danach neu aufbauen (`opencloud search index`, Unterbefehl wie in K.3 prüfen). Freigaben und Versionen sind verloren, Dateien vollständig. |
+
+> Zum Zurückspielen braucht das crypt-Remote dieselbe Einstellung `filename_encoding = base64` wie beim Sichern, sonst findet rclone keine Datei.
+
+> **⚠️ Stolperstein 41 — crypt-Namen über SFTP.** Die Storage Box erlaubt 255 Byte je Name. rclone crypt mit der Voreinstellung base32 schafft damit 143 Byte Klartext, mit base64 175 Byte; längere Namen scheitern mit `SSH_FX_BAD_MESSAGE`. base32768 hilft hier nicht: seine Zeichen belegen in UTF-8 je 3 Byte. Darum base64 und vorher überlange Namen kürzen (`migration-rename`). Ein Wechsel der Kodierung macht alles bereits Hochgeladene unlesbar → altes Ziel löschen und neu beginnen (30.11.2026).
+
+> **⚠️ Stolperstein 42 — `--backup-dir` behält das Änderungsdatum.** Verschobene Dateien tragen ihr altes mtime. Ein Aufräumen mit `rclone delete --min-age 30d` (Entwurf) hätte sie am selben Tag gelöscht. Deshalb nach dem Datum im Namen des Tagesordners aufräumen.
+
+> **⚠️ Stolperstein 43 — busybox-`find` kennt kein `-size +1M`.** Im rclone-Image ist `find` von busybox. Mit `+1M` fand die Restore-Probe keine Datei, und `rclone cat offsite:data/` begann, das ganze Backup herunterzuladen (03.12.2026, nach ~10 min abgebrochen, nur gelesen). Größe in 512-Byte-Blöcken angeben (`-size +2048`) und bei leerem Ergebnis abbrechen.
 
 ### Ergebnisprotokoll Block H
 
 | Prüfpunkt | Erwartung | Ist |
 |---|---|---|
-| LUN-Namen (2) | — | |
-| QNAP-Snapshot-Zeitpläne | täglich, 14 Tage | |
-| Erstlauf Dauer | — | |
-| Restore-Probe Config / Daten | OK / OK | |
+| `fstrim` auf der Daten-LUN | Blöcke freigegeben | ✅ 30.11.: 2 156 660 318 208 Byte; Pool frei 3,5 → 5,1 TB; vorher keine Snapshots der LUN |
+| LUN-Namen (2) | — | ✅ `opencloud-data` = `trident-pvc-d1c8aadf-c918-488e-8c32-fa5a4ce8d4bd`, `opencloud-config` = `trident-pvc-797413c9-9273-4425-a790-e946cc7b2a79` |
+| QNAP-Snapshot-Zeitpläne | täglich, 14 Tage | ✅ beide LUNs (Rico, 30.11.) |
+| Off-site-Secret | `ENC[` | ✅ `rclone.conf`, `id_ed25519` (Sub-Account `u620152-sub3`) |
+| Sidecar ausgerollt | 2/2 Running | ✅ 30.11. (`e3e8c33`, Renovate-Regel `18a47d1`) |
+| Erste Läufe | ohne Fehler | ❌ → korrigiert 30.11.: Links übersprungen (`9cbab00`), nats/search-Fehler, überlange Namen und Papierkorb (`d0a99f2`, base64, Stolperstein 41); `migration-rename`: 3 Namen in OpenCloud gekürzt, Kontrolle 0 (`mig-rename-1`); Teil-Upload mit base32 bei Hetzner gelöscht |
+| Kontrolle Dropbox nach Handumbenennung | Namen über 175 Byte: 0 | ⏳ `mig-rename-2` (30.11.) zweimal an `Error (504)` von Dropbox gescheitert, nichts verändert; Wiederholung offen |
+| An-/Aus-Schalter | wirkt in 1–2 Minuten | ✅ `e9033c6`; aus/an je 3×, Lauf jedes Mal sauber angehalten und fortgesetzt |
+| Erstlauf | „Lauf fertig" | ✅ Start 30.11. 15:50 UTC (nach 7 min angehalten), 30.11. 22:01 UTC → 03.12. 13:40 UTC, netto ~58 h, zweimal pausiert, ~998 GiB (371 + 337 + 290); 2 × `connection reset by peer` (Storage Box), folgenlos |
+| Zweiter Lauf | kurz | ✅ 03.12. 13:41–13:44 UTC, 64 KiB, ohne Fehler; nächster Lauf 04.12. 01:17 UTC |
+| `last-success` bei Hetzner | vorhanden | ✅ `2026-12-03T13:44:52Z` |
+| Restore-Probe Config / Daten | OK / OK | ✅ OK / OK (03.12.; Datei mit 115 MiB). Erster Versuch an Stolperstein 43 gescheitert, korrigiert in `bdcf4b5` und wiederholt |
 
 ---
 
@@ -2923,7 +2820,7 @@ bekommt einen eigenen Zugang.
 | # | Bedingung | Nachweis |
 |---|---|---|
 | 1 | ≥ 30 Tage Alltag nur mit OpenCloud, ohne Rückgriff auf Dropbox | Ricos Einschätzung |
-| 2 | Off-site-Backup ≥ 7 Nächte in Folge erfolgreich | `kubectl get jobs -n opencloud -l job-name` / `last-success` |
+| 2 | Off-site-Backup ≥ 7 Nächte in Folge erfolgreich | `kubectl logs -n opencloud deploy/opencloud -c offsite \| grep '== Lauf'` / `last-success` |
 | 3 | Restore-Probe grün (H.4), höchstens 7 Tage alt | `opencloud-offsite-verify` |
 | 4 | QNAP-Snapshots für beide LUNs (`opencloud-data`, `opencloud-config`) vorhanden | QNAP-Oberfläche |
 | 5 | Schluss-Check aus I.2 grün | Ergebnisprotokoll I |
@@ -3133,6 +3030,13 @@ Reihenfolge = empfohlene Priorität, jeweils mit dem Risiko bis dahin.
 ---
 
 ## Rezept-Changelog
+
+**1.5 (03.12.2026)** — Block H abgeschlossen.
+- **H.3 neu (Variante A):** Off-site-Backup als Sidecar `offsite` im OpenCloud-Pod statt CronJob mit `podAffinity` (Trident hängt das iSCSI-Volume nicht in einen zweiten Pod ein). Schleife mit Takt je Minute, täglicher Lauf 01:17 UTC, **An-/Aus-Schalter** in der ConfigMap, Renovate-Regel mit Freigabe für rclone. Skript beschrieben statt abgedruckt.
+- **Korrekturen am Entwurf:** `--links` für die Links in `storage/metadata`; Ausschlüsse `nats`, `search`, `.Trash`, `.oc-tmp`; `--checkers 4` (10 Verbindungen je Sub-Account); Bandbreitenzeiten in UTC; Archiv nach Ordnerdatum statt `--min-age` (Stolperstein 42); crypt-Namen base64 und Modus `rename` in F.2 (Stolperstein 41, Stolperstein 35 angepasst); Restore-Probe mit busybox-kompatibler Größenangabe (Stolperstein 43).
+- **H.4** per `kubectl exec` im Sidecar; **H.5** mit `--links`, gleicher Namenskodierung und Suchindex-Neuaufbau.
+- Messwerte zum Erstlauf (Upload, `.mlock`-Dateien), Stolperstein 15 und Definition of Done Punkt 2 auf den Sidecar umgestellt.
+- **Ergebnisprotokoll H** ausgefüllt, Blockplan: H ✅ 03.12.2026. Offen: Kontrolle `migration-rename` für Dropbox (Dropbox antwortete am 30.11. mit `Error (504)`).
 
 **1.4 (30.11.2026)** — Block G abgeschlossen.
 - **G.4b:** Abschluss nach dem Speichertest der QNAP (Wartungsfenster 29.11.2026, ein Riegel): Lesetest 0/0, `mig-repair-2` 4 abweichend (1 Änderung in Dropbox, 3 im November falsch geschrieben) und repariert, `mig-check-3` 0 Abweichungen. Neubewertung von `mig-repair-1`: überwiegend Lesefehler aus dem Cache der QNAP.
