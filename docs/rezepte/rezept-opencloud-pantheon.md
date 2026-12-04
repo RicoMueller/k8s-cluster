@@ -2687,7 +2687,7 @@ Die Probe vergleicht nur Hashes, ohne Inhalte auszugeben: `/config/opencloud.yam
 
 # Block I — Umstieg *(2 HALTs)*
 
-> **Vor Block I prüfen (seit 1.3):** Kann der Mac-Client (ab 4.0.0) virtuelle Dateien/Platzhalter? Sonst lädt er den ganzen Bestand (~1 TB) auf den Mac — selektive Synchronisation vor dem Fortsetzen festlegen. Die Synchronisation ist seit F.4a angehalten.
+> **Vor Block I (seit 1.3, entschieden 04.12.2026):** Gemeint ist der **OpenCloud-Desktop-Client** auf dem Mac (nicht Dropbox). Desktop 4.0.0 kennt auf macOS keine Platzhalter und lädt jeden ausgewählten Ordner vollständig (~1 TB gesamt). Rico arbeitet wie bisher bei Dropbox: **keine Ordner synchronisieren**, Dateien bei Bedarf im Browser oder in den Apps öffnen bzw. herunterladen. Im Client bleiben alle Ordner abgewählt (Einstellungen → Persönlich → ⋯ → *Ordner für Synchronisation auswählen*); synchronisiert werden nur die Dateien direkt in der Wurzel von „Persönlich" (Stand 04.12.2026: 2 Testdateien, 24 KiB). Die Synchronisation ist seit F.4a angehalten.
 
 ## I.1 — ⏸ HALT: Dropbox einfrieren *(Rico, ~10 Min)*
 
@@ -2713,7 +2713,7 @@ kubectl logs -n opencloud job/mig-check-final | sed -n '/== Zusammenfassung ==/,
 ## I.3 — ⏸ HALT: Geräte umstellen und Freigaben *(Rico, 30–60 Min)*
 
 > **⏸ HALT [Rico]**
-> 1. **Mac — OpenCloud-Desktop:** Sync-Ordner einrichten. Bei großem Bestand **selektiv** synchronisieren (nur die Arbeitsordner) oder, falls der Client auf macOS virtuelle Dateien anbietet, diese nutzen. Der Erstsync läuft im LAN direkt übers Gateway.
+> 1. **Mac — OpenCloud-Desktop:** prüfen, dass unter *Ordner für Synchronisation auswählen* **kein Ordner** angehakt ist (auch der Testordner aus E.4 nicht), dann Synchronisation fortsetzen. Erwartung: Es kommen nur die Dateien aus der Wurzel von „Persönlich" auf den Mac. Alles Weitere bei Bedarf über `https://cloud.rm-it.org` (Download einzeln oder als ZIP, Office direkt im Browser).
 > 2. **Telefon — OpenCloud-App:** falls eine automatische Foto-Übertragung angeboten wird, einrichten; sonst als offenen Punkt notieren.
 > 3. **Freigaben für Bandkollegen** neu anlegen — je nach Fall:
 >    - *Öffentlicher Link* (mit Passwort, optional Ablaufdatum) auf den Ordner — für gelegentliches Teilen.
