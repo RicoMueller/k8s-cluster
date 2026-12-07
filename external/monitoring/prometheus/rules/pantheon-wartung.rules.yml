@@ -119,8 +119,8 @@ groups:
         labels:
           severity: warning
         annotations:
-          summary: "Snapshot {{ $labels.name }} (VM {{ $labels.vmid }}) ist älter als 30 Tage"
-          description: "Thin-LVM-Snapshots wachsen mit jeder Änderung. Nach der Beobachtungszeit löschen: qm delsnapshot {{ $labels.vmid }} {{ $labels.name }}"
+          summary: "Snapshot {{ $labels.name }} ({{ if eq $labels.typ \"ct\" }}CT{{ else }}VM{{ end }} {{ $labels.vmid }}) ist älter als 30 Tage"
+          description: "Thin-LVM-Snapshots wachsen mit jeder Änderung. Nach der Beobachtungszeit löschen: {{ if eq $labels.typ \"ct\" }}pct{{ else }}qm{{ end }} delsnapshot {{ $labels.vmid }} {{ $labels.name }}"
 
       # W13 — Wartungsrhythmus (monatlich) gerissen
       - alert: PantheonWartungsfensterUeberfaellig

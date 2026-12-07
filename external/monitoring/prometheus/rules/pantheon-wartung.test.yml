@@ -89,8 +89,12 @@ tests:
         values: '1x40'
       - series: 'pantheon_omni_container_running{job="wartung",instance="ct113:9100"}'
         values: '1x10 0x40'
-      - series: 'pantheon_snapshot_timestamp_seconds{job="wartung",instance="ct113:9100",vmid="100",name="pre-omni-1-8-20261019"}'
+      - series: 'pantheon_snapshot_timestamp_seconds{job="wartung",instance="ct113:9100",vmid="100",typ="vm",name="pre-omni-1-8-20261019"}'
         values: '-2678400x40'
+      - series: 'pantheon_snapshot_timestamp_seconds{job="wartung",instance="ct113:9100",vmid="103",typ="ct",name="pre-adguard-1-0-2-20261207"}'
+        values: '-2678400x40'
+      - series: 'pantheon_snapshot_timestamp_seconds{job="wartung",instance="ct113:9100",vmid="102",typ="ct",name="frisch"}'
+        values: '0x40'
     alert_rule_test:
       - eval_time: 15m
         alertname: PantheonOmniVmDown
@@ -113,7 +117,18 @@ tests:
               job: wartung
               instance: ct113:9100
               vmid: "100"
+              typ: vm
               name: pre-omni-1-8-20261019
             exp_annotations:
               summary: "Snapshot pre-omni-1-8-20261019 (VM 100) ist älter als 30 Tage"
               description: "Thin-LVM-Snapshots wachsen mit jeder Änderung. Nach der Beobachtungszeit löschen: qm delsnapshot 100 pre-omni-1-8-20261019"
+          - exp_labels:
+              severity: warning
+              job: wartung
+              instance: ct113:9100
+              vmid: "103"
+              typ: ct
+              name: pre-adguard-1-0-2-20261207
+            exp_annotations:
+              summary: "Snapshot pre-adguard-1-0-2-20261207 (CT 103) ist älter als 30 Tage"
+              description: "Thin-LVM-Snapshots wachsen mit jeder Änderung. Nach der Beobachtungszeit löschen: pct delsnapshot 103 pre-adguard-1-0-2-20261207"
