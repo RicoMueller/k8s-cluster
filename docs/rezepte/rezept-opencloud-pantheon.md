@@ -4,7 +4,7 @@
 >
 > Das Rezept ist in **Blöcke** geschnitten, die Claude Code jeweils in einem Stück abarbeitet. Unterbrechungen gibt es nur an den markierten **⏸ HALT**-Punkten — dort, wo Rico eingreifen muss (Secrets, Weboberflächen, `cloudflared`, Geräte, unumkehrbare Entscheidungen). Ablageort im Repo: `docs/rezepte/rezept-opencloud-pantheon.md`.
 
-*Rezeptversion: 1.5 — 03.12.2026 · Cluster: Pantheon · Zielversion: OpenCloud 9.1.x (Production-Linie; bis 18.11.2026 7.2.x)*
+*Rezeptversion: 1.6 — 08.12.2026 · Cluster: Pantheon · Zielversion: OpenCloud 9.1.x (Production-Linie; bis 18.11.2026 7.2.x)*
 
 > **Status:** Nicht live verifiziert. Version 1.2 enthält die Ergebnisse und Entscheidungen aus Teil 0 (16.11.2026, Details in `apps/pantheon/opencloud/UPSTREAM.md`). Version 1.1 ist gegen den Repository-Stand vom 16.11.2026 abgeglichen (Commit `1a72f8c`): Gateway nur mit HTTP-Listener `http`, cert-manager über `infrastructure-cert-manager`, Tunnel `pantheon-apps` mit Catch-all auf `cilium-gateway-pantheon-gateway:80`, `.sops.yaml` verschlüsselt `data`/`stringData` in jeder `*.yaml`, IONOS-SMTP für AFFiNE live seit 13.11.2026 (SPF, DKIM `s1-ionos`, DMARC `p=none`). Faktenbasis OpenCloud: Dokumentation 7.2 (Keycloak-, External-IdP-, PosixFS-, Notifications-, App-Token-, Link-Passwort-Seiten), README von `opencloud-eu/opencloud-compose`, Releases `opencloud-eu/opencloud` (7.2.3 vom 06.08.2026), rclone-WebDAV-Doku. Was sich nur aus den Compose-Dateien selbst ergibt (Images, Realm-Datei, LDAP-Seed, CSP), gleicht Claude Code in **Teil 0** gegen das Upstream-Repo ab und trägt es ein. Nach jedem Block die Erwartungswerte mit den echten Ausgaben abgleichen (Ergebnisprotokoll am Blockende).
 
@@ -2695,6 +2695,7 @@ Die Probe vergleicht nur Hashes, ohne Inhalte auszugeben: `/config/opencloud.yam
 > 1. **Mac:** Dropbox-Client **pausieren und beenden** (Autostart aus). Ab jetzt nichts mehr in Dropbox ablegen.
 > 2. **Telefon:** Dropbox-Kamera-Upload **aus**.
 > 3. Bandkollegen kurz informieren, dass bestehende Dropbox-Links in den nächsten Tagen durch OpenCloud-Links ersetzt werden.
+> 4. **Apps mit Dropbox als Sync-Ziel** (Liste aus Teil 0, `DROPBOX_APPS`) bis zur Umstellung in I.3 nur noch lesen, nichts mehr darin ändern. Sonst fehlt die Änderung in der Schlusskopie, oder sie weicht in der Schlussprüfung ab.
 >
 > **Fortsetzungssatz:** „Dropbox ist eingefroren, Schlusskopie starten."
 
@@ -2804,8 +2805,8 @@ bekommt einen eigenen Zugang.
 
 | Prüfpunkt | Erwartung | Ist |
 |---|---|---|
-| Schlusskopie übertragen | wenige/0 Dateien | |
-| Schluss-Check fehlt / abweichend | 0 / 0 | |
+| Schlusskopie übertragen | wenige/0 Dateien | ✅ 08.12.2026: `mig-copy-final` Complete nach 15 Min, 215,554 KiB übertragen, 0 Fehler |
+| Schluss-Check fehlt / abweichend | 0 / 0 | ✅ 08.12.2026: `mig-check-final` Complete nach 3 h 9 min; gleich 95 348, fehlt 0, abweichend 0, Fehler 0 |
 | Desktop, Telefon umgestellt | ok | |
 | Apps mit Dropbox-Sync umgestellt | Liste aus Teil 0 abgearbeitet | |
 | Freigaben neu angelegt | Liste | |
@@ -3030,6 +3031,10 @@ Reihenfolge = empfohlene Priorität, jeweils mit dem Risiko bis dahin.
 ---
 
 ## Rezept-Changelog
+
+**1.6 (08.12.2026)** — Block I, Schlusskopie und Schlussprüfung.
+- **I.1 Schritt 4 neu:** Apps mit Dropbox als Sync-Ziel bis zur Umstellung in I.3 nur lesen.
+- **Ergebnisprotokoll I:** Schlusskopie (215,554 KiB, 0 Fehler) und Schlussprüfung (95 348 gleich, 0 / 0) eingetragen.
 
 **1.5 (03.12.2026)** — Block H abgeschlossen.
 - **H.3 neu (Variante A):** Off-site-Backup als Sidecar `offsite` im OpenCloud-Pod statt CronJob mit `podAffinity` (Trident hängt das iSCSI-Volume nicht in einen zweiten Pod ein). Schleife mit Takt je Minute, täglicher Lauf 01:17 UTC, **An-/Aus-Schalter** in der ConfigMap, Renovate-Regel mit Freigabe für rclone. Skript beschrieben statt abgedruckt.
