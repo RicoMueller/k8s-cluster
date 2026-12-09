@@ -4,7 +4,7 @@
 >
 > Das Rezept ist in **Blöcke** geschnitten, die Claude Code jeweils in einem Stück abarbeitet. Unterbrechungen gibt es nur an den markierten **⏸ HALT**-Punkten — dort, wo Rico eingreifen muss (Secrets, Weboberflächen, `cloudflared`, Geräte, unumkehrbare Entscheidungen). Ablageort im Repo: `docs/rezepte/rezept-opencloud-pantheon.md`.
 
-*Rezeptversion: 1.6 — 08.12.2026 · Cluster: Pantheon · Zielversion: OpenCloud 9.1.x (Production-Linie; bis 18.11.2026 7.2.x)*
+*Rezeptversion: 1.7 — 09.12.2026 · Cluster: Pantheon · Zielversion: OpenCloud 9.1.x (Production-Linie; bis 18.11.2026 7.2.x)*
 
 > **Status:** Nicht live verifiziert. Version 1.2 enthält die Ergebnisse und Entscheidungen aus Teil 0 (16.11.2026, Details in `apps/pantheon/opencloud/UPSTREAM.md`). Version 1.1 ist gegen den Repository-Stand vom 16.11.2026 abgeglichen (Commit `1a72f8c`): Gateway nur mit HTTP-Listener `http`, cert-manager über `infrastructure-cert-manager`, Tunnel `pantheon-apps` mit Catch-all auf `cilium-gateway-pantheon-gateway:80`, `.sops.yaml` verschlüsselt `data`/`stringData` in jeder `*.yaml`, IONOS-SMTP für AFFiNE live seit 13.11.2026 (SPF, DKIM `s1-ionos`, DMARC `p=none`). Faktenbasis OpenCloud: Dokumentation 7.2 (Keycloak-, External-IdP-, PosixFS-, Notifications-, App-Token-, Link-Passwort-Seiten), README von `opencloud-eu/opencloud-compose`, Releases `opencloud-eu/opencloud` (7.2.3 vom 06.08.2026), rclone-WebDAV-Doku. Was sich nur aus den Compose-Dateien selbst ergibt (Images, Realm-Datei, LDAP-Seed, CSP), gleicht Claude Code in **Teil 0** gegen das Upstream-Repo ab und trägt es ein. Nach jedem Block die Erwartungswerte mit den echten Ausgaben abgleichen (Ergebnisprotokoll am Blockende).
 
@@ -2719,6 +2719,7 @@ kubectl logs -n opencloud job/mig-check-final | sed -n '/== Zusammenfassung ==/,
 > 3. **Freigaben für Bandkollegen** neu anlegen — je nach Fall:
 >    - *Öffentlicher Link* (mit Passwort, optional Ablaufdatum) auf den Ordner — für gelegentliches Teilen.
 >    - *Gastkonto* — kein eigener Speicher, sieht nur, was geteilt wird, kann die Apps nutzen — für dauerhafte Zusammenarbeit. Anlage und Anleitung zum Weiterschicken: **I.4**.
+>    - **Bandordner, der bisher über die QNAP-Cloud geteilt wird:** Umzug nach **I.3a**, nicht einfach freigeben.
 > 4. Alte Dropbox-Links an den Stellen ersetzen, wo sie verwendet wurden.
 > 5. **Apps mit Dropbox als Sync-Ziel** (Liste aus Teil 0, `DROPBOX_APPS`) auf OpenCloud (WebDAV) oder einen anderen Ort umstellen.
 > 6. **App-Token `rclone-migration` noch nicht löschen** — er wird für einen eventuellen Nachlauf bis zum Entscheidungstor gebraucht.
@@ -2727,6 +2728,21 @@ kubectl logs -n opencloud job/mig-check-final | sed -n '/== Zusammenfassung ==/,
 > **Fortsetzungssatz:** „Umstieg erledigt."
 
 > **⚠️ Stolperstein 26 — Dropbox-Ordner auf dem Mac sind nicht unbedingt lokal.** Die Dropbox-App auf macOS legt Dateien unter `~/Library/CloudStorage/Dropbox` ab; „Nur online"-Dateien sind dort nur Platzhalter. Hat Dropbox außerdem **Schreibtisch, Dokumente oder Downloads** gesichert („Dropbox Backup"), liegen diese Mac-Ordner faktisch in Dropbox. Wer die Dropbox-App deinstalliert, bevor diese Ordner zurück auf den Mac geholt sind, sieht sie leer. In Block J deshalb erst *Dropbox → Einstellungen → Backups* beenden (Dateien zurück auf den Mac), dann deinstallieren. Der Inhalt ist unabhängig davon über die Migration in OpenCloud.
+
+## I.3a — Bandordner von der QNAP-Cloud umziehen *(Rico + Claude Code, seit 1.7)*
+
+**Ausgangslage (09.12.2026):** Die Band arbeitet in einem Ordner auf der QNAP, geteilt über die QNAP-Cloud. Ein HBS-3-Auftrag *Two-way Sync* gleicht ihn täglich mit einem Dropbox-Ordner ab; über diesen Weg ist der Bandordner mit der Migration in OpenCloud angekommen. Weil der Auftrag weiterläuft, kommen Änderungen der Band seit dem Einfrieren (I.1) zwar in Dropbox an, aber nicht mehr in OpenCloud. Ziel: Die OpenCloud-Freigabe löst die QNAP-Freigabe ab; der Bandordner in OpenCloud ist danach der Arbeitsordner.
+
+1. **Konten vorbereiten (Rico):** Gastkonten nach I.4, Schritt 1; jede Person meldet sich einmal an (Stolperstein 27). Gruppe `band` anlegen, Gäste aufnehmen. **Noch nichts freigeben.**
+2. **Stichtag** mit der Band absprechen: ab dann wird nicht mehr auf der QNAP gearbeitet.
+3. **Am Stichtag (Rico):**
+   1. QNAP-Freigabe des Bandordners auf *nur lesen* setzen.
+   2. *HBS 3 → Synchronisieren →* Auftrag des Bandordners → **Jetzt synchronisieren**, Ergebnis *Erfolgreich* abwarten.
+   3. Den Auftrag danach **deaktivieren** (nicht löschen).
+   4. Fortsetzungssatz: „Bandordner eingefroren, Nachlauf starten."
+4. **Nachlauf (Claude Code):** wie I.2 mit `mig-copy-nachlauf` und `mig-check-nachlauf`. Erwartung: fehlt 0, abweichend 0. `copy` übernimmt **keine Löschungen und Umbenennungen** der Band seit der Migration; solche Reste in OpenCloud räumt Rico oder die Band von Hand auf.
+5. **Freigeben (Rico):** Bandordner in OpenCloud mit der Gruppe `band` teilen (I.4, Schritt 2), Anleitung aus I.4, Schritt 3, verschicken.
+6. Die QNAP-Freigabe bleibt bis Block J lesbar als Rückfall; entfernt wird sie in Block J.
 
 ## I.4 — Gäste: Konto anlegen, teilen, Anleitung weiterschicken *(Rico, je Gast ~5 Min)*
 
@@ -2810,6 +2826,7 @@ bekommt einen eigenen Zugang.
 | Desktop, Telefon umgestellt | ok | |
 | Apps mit Dropbox-Sync umgestellt | Liste aus Teil 0 abgearbeitet | |
 | Freigaben neu angelegt | Liste | |
+| Bandordner umgezogen (I.3a): Nachlauf fehlt / abweichend, Freigabe an Gruppe `band` | 0 / 0, ok | |
 | Erster Gast: Einladungsmail, Passwort selbst gesetzt, Freigabe-Mail | ok | |
 
 ---
@@ -2834,7 +2851,8 @@ bekommt einen eigenen Zugang.
 3. Dropbox-App auf iPhone/iPad löschen (Kamera-Upload ist seit I.1 aus).
 4. In Dropbox unter *Einstellungen → Verbundene Apps* die App `pantheon-migration` entfernen; in der Developer-Konsole löschen.
 5. In OpenCloud den App-Token `rclone-migration` löschen.
-6. **QNAP → HBS 3 → Synchronisieren:** den Auftrag Dropbox → *PrivateCloud* deaktivieren (nicht löschen), damit er nach der Herabstufung nicht mit Fehlern läuft.
+6. **QNAP → HBS 3 → Synchronisieren:** **alle** Aufträge mit Dropbox als Ziel deaktivieren (nicht löschen): den Auftrag für *PrivateCloud* und den Auftrag für den Bandordner, falls nicht schon in I.3a geschehen. Prüfen, dass kein anderer Auftrag einen deaktivierten nachträglich auslöst (Zeitplan „Ausführen nach Auftrag").
+   > **⚠️ Stolperstein 44 — Zwei-Wege-Abgleich überträgt Löschungen.** Ein aktiver *Two-way Sync* spiegelt Löschungen in Dropbox auf die QNAP. Läuft er noch, wenn in Dropbox aufgeräumt, herabgestuft oder das Konto gelöscht wird, können die QNAP-Ordner mitgeleert werden. Deshalb Schritt 6 **vor** den Schritten 7 und 8.
 7. **Dropbox-Abo kündigen** (Tarif auf Basic herabstufen). Das Konto bleibt mit dem Bestand lesbar, synchronisiert aber nicht mehr, sobald es über dem Basic-Kontingent liegt — als letzte Rückfallebene für einige Wochen.
 8. **Konto löschen** ist unumkehrbar und ein eigener, späterer Schritt — frühestens nach dem nächsten Monats-Wartungsfenster mit grüner Restore-Probe. Im selben Schritt das QNAP-Volume *PrivateCloud* entfernen (gibt ≈ 1,34 TB frei) und den HBS-3-Auftrag löschen.
 
@@ -3031,6 +3049,10 @@ Reihenfolge = empfohlene Priorität, jeweils mit dem Risiko bis dahin.
 ---
 
 ## Rezept-Changelog
+
+**1.7 (09.12.2026)** — Bandordner und HBS-Aufträge.
+- **Neu I.3a:** Umzug des Bandordners von der QNAP-Cloud nach OpenCloud: Gastkonten und Gruppe zuerst, Stichtag mit QNAP-Freigabe auf *nur lesen*, letzter HBS-Abgleich, Auftrag deaktivieren, Nachlauf aus Dropbox, dann Freigabe. I.3 Schritt 3 verweist darauf; Ergebnisprotokoll I um eine Zeile ergänzt.
+- **Block J Schritt 6:** alle HBS-Aufträge mit Dropbox-Ziel deaktivieren, vor Herabstufung und Kontolöschung (Stolperstein 44).
 
 **1.6 (08.12.2026)** — Block I, Schlusskopie und Schlussprüfung.
 - **I.1 Schritt 4 neu:** Apps mit Dropbox als Sync-Ziel bis zur Umstellung in I.3 nur lesen.
