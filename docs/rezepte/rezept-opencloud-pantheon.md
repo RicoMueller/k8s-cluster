@@ -2741,7 +2741,7 @@ kubectl logs -n opencloud job/mig-check-final | sed -n '/== Zusammenfassung ==/,
    3. Den Auftrag danach **deaktivieren** (nicht löschen).
    4. Fortsetzungssatz: „Bandordner eingefroren, Nachlauf starten."
 4. **Nachlauf (Claude Code):** wie I.2 mit `mig-copy-nachlauf` und `mig-check-nachlauf`. Erwartung: fehlt 0, abweichend 0. `copy` übernimmt **keine Löschungen und Umbenennungen** der Band seit der Migration; solche Reste in OpenCloud räumt Rico oder die Band von Hand auf.
-5. **Freigeben (Rico):** Bandordner in OpenCloud mit der Gruppe `band` teilen (I.4, Schritt 2), Anleitung aus I.4, Schritt 3, verschicken.
+5. **Freigeben (Rico):** Bandordner in OpenCloud mit der Gruppe `band` teilen (I.4, Schritt 2), dazu den zweiten Bandordner, der nur in Dropbox lag (kein HBS-Auftrag, mit I.2 schon vollständig in OpenCloud). Anleitung aus I.4, Schritt 3, verschicken.
 6. Die QNAP-Freigabe bleibt bis Block J lesbar als Rückfall; entfernt wird sie in Block J.
 
 ## I.4 — Gäste: Konto anlegen, teilen, Anleitung weiterschicken *(Rico, je Gast ~5 Min)*
@@ -3051,7 +3051,7 @@ Reihenfolge = empfohlene Priorität, jeweils mit dem Risiko bis dahin.
 ## Rezept-Changelog
 
 **1.7 (09.12.2026)** — Bandordner und HBS-Aufträge.
-- **Neu I.3a:** Umzug des Bandordners von der QNAP-Cloud nach OpenCloud: Gastkonten und Gruppe zuerst, Stichtag mit QNAP-Freigabe auf *nur lesen*, letzter HBS-Abgleich, Auftrag deaktivieren, Nachlauf aus Dropbox, dann Freigabe. I.3 Schritt 3 verweist darauf; Ergebnisprotokoll I um eine Zeile ergänzt.
+- **Neu I.3a:** Umzug des Bandordners von der QNAP-Cloud nach OpenCloud: Gastkonten und Gruppe zuerst, Stichtag mit QNAP-Freigabe auf *nur lesen*, letzter HBS-Abgleich, Auftrag deaktivieren, Nachlauf aus Dropbox, dann Freigabe beider Bandordner. I.3 Schritt 3 verweist darauf; Ergebnisprotokoll I um eine Zeile ergänzt.
 - **Block J Schritt 6:** alle HBS-Aufträge mit Dropbox-Ziel deaktivieren, vor Herabstufung und Kontolöschung (Stolperstein 44).
 
 **1.6 (08.12.2026)** — Block I, Schlusskopie und Schlussprüfung.
