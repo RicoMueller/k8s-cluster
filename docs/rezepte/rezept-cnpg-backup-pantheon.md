@@ -4,7 +4,7 @@
 >
 > Dieses Dokument ist **unabhängig** von der Pantheon-Hauptanleitung und vollständig in sich abgeschlossen.
  
-*Rezeptversion: 1.1 — September 2026 · Cluster: Pantheon*
+*Rezeptversion: 1.2 — Dezember 2026 · Cluster: Pantheon*
  
 ---
  
@@ -169,7 +169,7 @@ spec:
       keep: true
 ```
  
-> **Renovate & HelmRelease.** Da Pantheons `renovate.json` **kein** `enabledManagers` setzt, laufen alle Manager per Default — inkl. des **flux-Managers**, der `HelmRelease`-Versionen automatisch trackt. Es ist **keine** Inline-`# renovate:`-Annotation nötig; die gepinnte `version:` plus die referenzierte `HelmRepository` genügen. (Anders als bei Container-Images, wo `# renovate: datasource=docker` verwendet wird.)
+> **Renovate & HelmRelease.** Der flux-Manager von Renovate ist zwar standardmäßig aktiv, sein Dateimuster trifft aber nur `gotk-components.yaml`, und die steht in Pantheons `ignorePaths`. Erst der Block `flux.managerFilePatterns` in `renovate.json` (seit 09.12.2026) lässt ihn die `HelmRelease`-Versionen (cert-manager, cloudnative-pg) erfassen. Eine Inline-`# renovate:`-Annotation ist dann nicht nötig: die gepinnte `version:` plus die referenzierte `HelmRepository` genügen, auch wenn diese in einer eigenen Datei liegt. (Anders als bei Container-Images, wo `# renovate: datasource=docker` verwendet wird.) Bis dahin hatte Renovate keine HelmRelease erfasst (Log-Befund 09.12.2026: aktive Manager nur `github-actions`, `helm-values`, `kubernetes`, `regex`).
  
 **A.2 — Flux-Einbindung** `clusters/pantheon/infrastructure-cert-manager.yaml` mit `wait: true` (cert-manager besteht aus Deployments, die Flux gesund prüfen kann — wichtig, damit abhängige Komponenten die Bereitschaft erkennen).
  
@@ -544,6 +544,7 @@ Gemessen mit dem `initContainers`-JSONPath aus Teil E. Backups liefen weiter (v0
  
 ## Rezept-Changelog
  
+- **1.2** (09.12.2026) — Korrektur A.1-Hinweis „Renovate & HelmRelease“: Die Annahme, der flux-Manager erfasse HelmReleases ohne weitere Konfiguration, war falsch (Standardmuster nur `gotk-components.yaml`, die in `ignorePaths` steht). Abhilfe: `flux.managerFilePatterns` in `renovate.json`. cert-manager läuft seit 09.12.2026 auf v1.20.5 (Beispiel-Manifest in A.1 zeigt den Stand der Erstfassung).
 - **1.1** (08.09.2026) — Plugin auf **v0.15.0** per Re-Vendor. Neu: **B.7** (Re-Vendor-Ablauf mit Diff, Annotation, Rollout-Begleitung, `initContainers`-Erfolgskriterium). B.3-Hinweis verschärft: Manifest trägt Controller- **und** Sidecar-Image, Renovate-PR ist nie mergebar. Teil E um Sidecar-Prüfung ergänzt. Neuer Abschnitt **Stolperstein Sidecar-Gap** mit Messung (Controller v0.14.0 / Sidecar v0.13.0 nach Tag-Merge). Offene Punkte: Schedule täglich ✅, Renovate-Plugin-PR ✅, `packageRule` als konkreter Rest. Nebenbefund `kubectl get jobs` STATUS-Spalte.
 - **1.0** — Erstfassung. DB-Off-site-Backup via CNPG Barman Cloud Plugin v0.12.0 → Hetzner Object Storage (FSN1). cert-manager v1.20.3 und Plugin als Voraussetzungen GitOps-konform deployt. SOPS-Secret, ObjectStore, `plugins:`-Aktivierung, ScheduledBackup auf `method: plugin`. WAL-Archiving verifiziert, Restore-Test bestanden (identische System ID, 7830 kB = 7830 kB). Storage-Vorfall (read-only Volume + PVC-Terminating-Patt) dokumentiert. Plugin-Weg gewählt, weil In-Tree `barmanObjectStore` in CNPG 1.30 entfernt wurde (Upgrade fiel real in den Einrichtungszeitraum).
  

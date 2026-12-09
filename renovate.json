@@ -9,6 +9,12 @@
       "/\\.yaml$/"
     ]
   },
+  "flux": {
+    "description": "HelmRelease-Versionen (cert-manager, cloudnative-pg) erfassen. Das Standardmuster des flux-Managers trifft nur gotk-components.yaml, die in ignorePaths steht; ohne diesen Block erfasste Renovate keine HelmRelease (Befund 09.12.2026). HelmReleases mit GitRepository-Quelle (qnap-trident) ueberspringt Renovate.",
+    "managerFilePatterns": [
+      "/\\.yaml$/"
+    ]
+  },
   "ignorePaths": [
     "**/flux-system/gotk-components.yaml",
     "infrastructure/controllers/metrics-server/metrics-server.yaml"
