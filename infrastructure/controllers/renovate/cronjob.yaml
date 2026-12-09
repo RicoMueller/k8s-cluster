@@ -12,7 +12,9 @@ spec:
         spec:
           containers:
             - name: renovate
-              image: renovate/renovate:latest
+              # renovate: datasource=docker depName=renovate/renovate
+              image: renovate/renovate:45.25.2
+              imagePullPolicy: IfNotPresent
               args:
                 - RicoMueller/k8s-cluster
 

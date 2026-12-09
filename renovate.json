@@ -31,6 +31,11 @@
   ],
   "packageRules": [
     {
+      "description": "Renovate selbst (CronJob in infrastructure/controllers/renovate/) veroeffentlicht mehrmals taeglich. Erst ab 14 Tagen Alter vorschlagen (Zwei-Wochen-Regel); gepinnt seit 09.12.2026 statt latest, Startwert 45.25.2 = die zuvor ueber latest laufende Version.",
+      "matchPackageNames": ["renovate/renovate"],
+      "minimumReleaseAge": "14 days"
+    },
+    {
       "description": "omni/manifests/** sind gerenderte Helm-Ausgaben. Ein Tag-Bump ist dort kein gueltiges Upgrade, sondern ein Hinweis, dass neu gerendert werden muss. Ausserdem loest ein Merge einen unbeaufsichtigten Omni-Sync aus. Daher nur nach expliziter Freigabe im Dependency Dashboard.",
       "matchFileNames": ["omni/manifests/**"],
       "dependencyDashboardApproval": true,
