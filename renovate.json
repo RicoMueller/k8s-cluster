@@ -17,7 +17,9 @@
   },
   "ignorePaths": [
     "**/flux-system/gotk-components.yaml",
-    "infrastructure/controllers/metrics-server/metrics-server.yaml"
+    "infrastructure/controllers/metrics-server/metrics-server.yaml",
+    "legacy/**",
+    "**/legacy/**"
   ],
   "customManagers": [
     {
