@@ -108,6 +108,12 @@
       "matchUpdateTypes": ["major"],
       "dependencyDashboardApproval": true,
       "addLabels": ["postgres-major", "needs-upgrade-plan"]
+    },
+    {
+      "description": "GitHub Actions (.github/workflows/): Der Renovate-Token hat bewusst keine workflow-Berechtigung. Die Workflows laufen auf dem self-hosted Runner omni-lan mit OMNI_SERVICE_ACCOUNT_KEY; omni-validate startet bei Pull Requests mit der Workflow-Datei aus dem Branch. Mit workflow-Berechtigung koennte ein entwendeter Renovate-Token so an den Omni-Schluessel gelangen. Ohne die Berechtigung lehnt GitHub den Push ab (Workflows update rejection, Befund 09.12.2026). Daher nur Meldung im Dependency Dashboard; das Update erfolgt als normaler Commit, nach Pruefung der Mindestversion des Runners.",
+      "matchManagers": ["github-actions"],
+      "dependencyDashboardApproval": true,
+      "addLabels": ["github-actions", "manual-update"]
     }
   ]
 }
