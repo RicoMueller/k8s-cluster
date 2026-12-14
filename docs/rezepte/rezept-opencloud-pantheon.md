@@ -4,7 +4,7 @@
 >
 > Das Rezept ist in **Blöcke** geschnitten, die Claude Code jeweils in einem Stück abarbeitet. Unterbrechungen gibt es nur an den markierten **⏸ HALT**-Punkten — dort, wo Rico eingreifen muss (Secrets, Weboberflächen, `cloudflared`, Geräte, unumkehrbare Entscheidungen). Ablageort im Repo: `docs/rezepte/rezept-opencloud-pantheon.md`.
 
-*Rezeptversion: 1.7 — 09.12.2026 · Cluster: Pantheon · Zielversion: OpenCloud 9.1.x (Production-Linie; bis 18.11.2026 7.2.x)*
+*Rezeptversion: 1.8 — 14.12.2026 · Cluster: Pantheon · Zielversion: OpenCloud 9.1.x (Production-Linie; bis 18.11.2026 7.2.x)*
 
 > **Status:** Nicht live verifiziert. Version 1.2 enthält die Ergebnisse und Entscheidungen aus Teil 0 (16.11.2026, Details in `apps/pantheon/opencloud/UPSTREAM.md`). Version 1.1 ist gegen den Repository-Stand vom 16.11.2026 abgeglichen (Commit `1a72f8c`): Gateway nur mit HTTP-Listener `http`, cert-manager über `infrastructure-cert-manager`, Tunnel `pantheon-apps` mit Catch-all auf `cilium-gateway-pantheon-gateway:80`, `.sops.yaml` verschlüsselt `data`/`stringData` in jeder `*.yaml`, IONOS-SMTP für AFFiNE live seit 13.11.2026 (SPF, DKIM `s1-ionos`, DMARC `p=none`). Faktenbasis OpenCloud: Dokumentation 7.2 (Keycloak-, External-IdP-, PosixFS-, Notifications-, App-Token-, Link-Passwort-Seiten), README von `opencloud-eu/opencloud-compose`, Releases `opencloud-eu/opencloud` (7.2.3 vom 06.08.2026), rclone-WebDAV-Doku. Was sich nur aus den Compose-Dateien selbst ergibt (Images, Realm-Datei, LDAP-Seed, CSP), gleicht Claude Code in **Teil 0** gegen das Upstream-Repo ab und trägt es ein. Nach jedem Block die Erwartungswerte mit den echten Ausgaben abgleichen (Ergebnisprotokoll am Blockende).
 
@@ -2158,8 +2158,10 @@ grep -n '| Freier Speicher nach 0.6 |' docs/rezepte/rezept-opencloud-pantheon.md
 >
 > **2. OpenCloud-App-Token** (Voraussetzung: Dienst `auth-app` läuft, `OC_ADD_RUN_SERVICES` enthält `auth-app` — seit 20.11.2026 in D.4): im eigenen Terminal, der Token wird nur dort angezeigt:
 > ```bash
-> kubectl exec -n opencloud deploy/opencloud -c opencloud -- opencloud auth-app create --user-name rico --expiration 720h
+> printf "Keycloak-ID von rico: "; read -r OC_ID; echo
+> kubectl exec -n opencloud deploy/opencloud -c opencloud -- opencloud auth-app create --user-name "$OC_ID" --expiration 720h
 > ```
+> `--user-name` ist die **Keycloak-ID** aus Schritt 2a (Stolperstein 38). Mit `rico` antwortet 9.1.2 mit `user not found username rico` (14.12.2026).
 > Im Passwortmanager ablegen als „OpenCloud – App-Token rclone-migration (rico)“.
 >
 > **2a. Keycloak-ID von rico** (kein Geheimnis): Keycloak-Admin-Konsole → Realm `openCloud` → Users → rico → Feld **ID**. Sie ist der WebDAV-Benutzername für App-Tokens, weil OpenCloud Konten unter `sub` anlegt (`PROXY_AUTOPROVISION_CLAIM_USERNAME=sub`, Stolperstein 38). Probe vorab: `curl -s -o /dev/null -w '%{http_code}\n' -u "ID:TOKEN" -X PROPFIND -H 'Depth: 0' https://cloud.rm-it.org/remote.php/webdav/` → `207`.
@@ -2403,7 +2405,7 @@ Claude Code beendet den Block mit einer **Hochrechnung** aus der ersten Statisti
 
 > **⚠️ Stolperstein 37 — Dropbox-Berechtigungen.** rclone 1.76.0 fragt bei `authorize` fest `account_info.read`, `files.metadata.write`, `files.content.read`, `files.content.write`, `sharing.write` an. Fehlt eine davon in der App, lehnt Dropbox die Freigabe ab. Die Jobs lesen trotzdem nur.
 
-> **⚠️ Stolperstein 38 — App-Token: Benutzer = Keycloak-ID.** Mit Autoprovisioning über `sub` heißt das Konto intern wie die Keycloak-ID. `user = rico` ergibt `401`, ebenso die interne OpenCloud-Konto-ID. Ohne laufenden Dienst `auth-app` gibt es gar keine App-Tokens.
+> **⚠️ Stolperstein 38 — App-Token: Benutzer = Keycloak-ID.** Mit Autoprovisioning über `sub` heißt das Konto intern wie die Keycloak-ID. `user = rico` ergibt `401`, ebenso die interne OpenCloud-Konto-ID. Dasselbe gilt für `opencloud auth-app create --user-name`. Ohne laufenden Dienst `auth-app` gibt es gar keine App-Tokens.
 
 > **⚠️ Stolperstein 39 — Upload-Schleife bei großen Dateien.** Nach einem PUT von mehreren GB antwortet OpenCloud erst nach Minuten. Mit rclones Standard-`--timeout 5m` bricht der Client ab, wiederholt (bis zu 20-mal) und jede abgebrochene Fassung bleibt als Upload-Rest oder Papierkorb-Eintrag liegen. Gegenmittel `--timeout 1h`; Upload-Reste und Papierkorb nach großen Läufen prüfen.
 
@@ -2721,7 +2723,8 @@ kubectl logs -n opencloud job/mig-check-final | sed -n '/== Zusammenfassung ==/,
 >    - *Gastkonto* — kein eigener Speicher, sieht nur, was geteilt wird, kann die Apps nutzen — für dauerhafte Zusammenarbeit. Anlage und Anleitung zum Weiterschicken: **I.4**.
 >    - **Bandordner, der bisher über die QNAP-Cloud geteilt wird:** Umzug nach **I.3a**, nicht einfach freigeben.
 > 4. Alte Dropbox-Links an den Stellen ersetzen, wo sie verwendet wurden.
-> 5. **Apps mit Dropbox als Sync-Ziel** (Liste aus Teil 0, `DROPBOX_APPS`) auf OpenCloud (WebDAV) oder einen anderen Ort umstellen.
+> 5. **Apps mit Dropbox als Sync-Ziel** (Liste aus Teil 0, `DROPBOX_APPS`) auf OpenCloud (WebDAV) oder einen anderen Ort umstellen. Je App ein eigener App-Token (wie F.1 Schritt 2, Ablauf 1 Jahr: `--expiration 8760h`, Erneuerung vormerken). Zugang: Server `cloud.rm-it.org`, HTTPS, Port 443, Pfad `/remote.php/webdav/…`, Benutzer = Keycloak-ID. Die App auf den **migrierten Ordner** zeigen lassen, in dem ihre Datei schon liegt (gleicher Stand wie Dropbox, Schluss-Check I.2), nicht auf einen neuen Ordner. Erst ein Gerät umstellen und den neuen Zeitstempel der Datei in OpenCloud prüfen, dann die übrigen. Token am iPhone nicht abtippen, sondern über die gemeinsame Zwischenablage vom Mac einsetzen; ein falsches Zeichen ergibt nur „Authentifizierung fehlgeschlagen" (im Proxy-Log `401`).
+>    - **SafeInCloud:** Pfad `/remote.php/webdav/Apps/Safe In Cloud` (Ablage der Dropbox-Anbindung, Datei `SafeInCloud.db`, nie verschieben oder umbenennen). Mac: *Tools → Configure Cloud → Another cloud → Custom*. iPhone: gleich in der Nachfolge-App „Safe" einrichten (*vorhandene Cloud-Datenbank → Another cloud → Custom*, Feld *Lokaler Pfad*); die Lizenz von SafeInCloud 1 wird nicht übernommen. Test: Eintrag am Mac anlegen, am iPhone löschen, am Mac verschwunden. Danach iOS-Autofill auf Safe umstellen; die alte App bleibt einige Tage als Rückfall und wird spätestens vor Block J gelöscht.
 > 6. **App-Token `rclone-migration` noch nicht löschen** — er wird für einen eventuellen Nachlauf bis zum Entscheidungstor gebraucht.
 > 7. `testgast` aus D.9 in Keycloak deaktivieren (*Enabled* aus) oder löschen, Ordner `_test-freigabe` entfernen.
 >
@@ -2824,7 +2827,7 @@ bekommt einen eigenen Zugang.
 | Schlusskopie übertragen | wenige/0 Dateien | ✅ 08.12.2026: `mig-copy-final` Complete nach 15 Min, 215,554 KiB übertragen, 0 Fehler |
 | Schluss-Check fehlt / abweichend | 0 / 0 | ✅ 08.12.2026: `mig-check-final` Complete nach 3 h 9 min; gleich 95 348, fehlt 0, abweichend 0, Fehler 0 |
 | Desktop, Telefon umgestellt | ok | |
-| Apps mit Dropbox-Sync umgestellt | Liste aus Teil 0 abgearbeitet | |
+| Apps mit Dropbox-Sync umgestellt | Liste aus Teil 0 abgearbeitet | SafeInCloud ✅ 14.12.2026: Mac und iPhone (neue App „Safe“) über WebDAV, beide Richtungen am Zeitstempel von `SafeInCloud.db` geprüft, Autofill umgestellt · Obsidian offen |
 | Freigaben neu angelegt | Liste | |
 | Bandordner umgezogen (I.3a): Nachlauf fehlt / abweichend, Freigabe an Gruppe `band` | 0 / 0, ok | |
 | Erster Gast: Einladungsmail, Passwort selbst gesetzt, Freigabe-Mail | ok | |
@@ -3049,6 +3052,11 @@ Reihenfolge = empfohlene Priorität, jeweils mit dem Risiko bis dahin.
 ---
 
 ## Rezept-Changelog
+
+**1.8 (14.12.2026)** — SafeInCloud umgestellt.
+- **F.1 Schritt 2:** `auth-app create --user-name` mit der Keycloak-ID statt `rico` (Stolperstein 38 ergänzt).
+- **I.3 Schritt 5:** Ablauf für Apps mit Dropbox-Sync (Token je App mit einem Jahr Laufzeit, migrierten Ordner nutzen, erst ein Gerät, Token per Zwischenablage), Einzelheiten für SafeInCloud und den Umstieg auf „Safe“.
+- **Ergebnisprotokoll I:** SafeInCloud ✅, Obsidian offen.
 
 **1.7 (09.12.2026)** — Bandordner und HBS-Aufträge.
 - **Neu I.3a:** Umzug des Bandordners von der QNAP-Cloud nach OpenCloud: Gastkonten und Gruppe zuerst, Stichtag mit QNAP-Freigabe auf *nur lesen*, letzter HBS-Abgleich, Auftrag deaktivieren, Nachlauf aus Dropbox, dann Freigabe beider Bandordner. I.3 Schritt 3 verweist darauf; Ergebnisprotokoll I um eine Zeile ergänzt.
