@@ -4,7 +4,7 @@
 >
 > Das Rezept ist in **Blöcke** geschnitten, die Claude Code jeweils in einem Stück abarbeitet. Unterbrechungen gibt es nur an den markierten **⏸ HALT**-Punkten — dort, wo Rico eingreifen muss (Secrets, Weboberflächen, `cloudflared`, Geräte, unumkehrbare Entscheidungen). Ablageort im Repo: `docs/rezepte/rezept-opencloud-pantheon.md`.
 
-*Rezeptversion: 1.8 — 14.12.2026 · Cluster: Pantheon · Zielversion: OpenCloud 9.1.x (Production-Linie; bis 18.11.2026 7.2.x)*
+*Rezeptversion: 1.9 — 17.12.2026 · Cluster: Pantheon · Zielversion: OpenCloud 9.1.x (Production-Linie; bis 18.11.2026 7.2.x)*
 
 > **Status:** Nicht live verifiziert. Version 1.2 enthält die Ergebnisse und Entscheidungen aus Teil 0 (16.11.2026, Details in `apps/pantheon/opencloud/UPSTREAM.md`). Version 1.1 ist gegen den Repository-Stand vom 16.11.2026 abgeglichen (Commit `1a72f8c`): Gateway nur mit HTTP-Listener `http`, cert-manager über `infrastructure-cert-manager`, Tunnel `pantheon-apps` mit Catch-all auf `cilium-gateway-pantheon-gateway:80`, `.sops.yaml` verschlüsselt `data`/`stringData` in jeder `*.yaml`, IONOS-SMTP für AFFiNE live seit 13.11.2026 (SPF, DKIM `s1-ionos`, DMARC `p=none`). Faktenbasis OpenCloud: Dokumentation 7.2 (Keycloak-, External-IdP-, PosixFS-, Notifications-, App-Token-, Link-Passwort-Seiten), README von `opencloud-eu/opencloud-compose`, Releases `opencloud-eu/opencloud` (7.2.3 vom 06.08.2026), rclone-WebDAV-Doku. Was sich nur aus den Compose-Dateien selbst ergibt (Images, Realm-Datei, LDAP-Seed, CSP), gleicht Claude Code in **Teil 0** gegen das Upstream-Repo ab und trägt es ein. Nach jedem Block die Erwartungswerte mit den echten Ausgaben abgleichen (Ergebnisprotokoll am Blockende).
 
@@ -576,7 +576,7 @@ git pull --rebase && git push
 | `__DATA_SIZE__` | aus `DROPBOX_GB` | 1690 GB → `3Ti`; ⛔ QNAP frei 2,5 TB < 3,6 (STOPP → Freiräumen in 0.6) |
 | `allowVolumeExpansion` | `true`/`false` | `true`; Worker ~41 GiB RAM-Requests frei; `TIMEOUTS_OK` ✅ |
 | Hochrechnung Kopie / Off-site-Erstlauf | Stunden | ≈ 20 h / ≈ 122 h (≈ 5 Tage), bei 250/40 Mbit/s |
-| Abhängigkeiten der Kündigung (`DROPBOX_APPS`) | Liste | SafeInCloud (Passwort-Datenbank), Obsidian (Vault) |
+| Abhängigkeiten der Kündigung (`DROPBOX_APPS`) | Liste | SafeInCloud (Passwort-Datenbank), Obsidian (Vault) — Obsidian am 17.12.2026 als nicht betroffen bestätigt: aktive Vaults liegen in iCloud, in Dropbox lag nur ein archivierter Vault |
 | Entscheidungen Rico (16.11.2026) | — | Identität: Autoprovisioning ins eingebaute `idm`; WOPI über `cloud.rm-it.org/wopi`, kein `wopi.rm-it.org`; Speicher freiräumen (0.6) |
 
 ## 0.6 — Speicher im QNAP-Pool freiräumen *(Rico, ~1 h aktiv, spätestens vor Block F)*
@@ -2827,7 +2827,7 @@ bekommt einen eigenen Zugang.
 | Schlusskopie übertragen | wenige/0 Dateien | ✅ 08.12.2026: `mig-copy-final` Complete nach 15 Min, 215,554 KiB übertragen, 0 Fehler |
 | Schluss-Check fehlt / abweichend | 0 / 0 | ✅ 08.12.2026: `mig-check-final` Complete nach 3 h 9 min; gleich 95 348, fehlt 0, abweichend 0, Fehler 0 |
 | Desktop, Telefon umgestellt | ok | |
-| Apps mit Dropbox-Sync umgestellt | Liste aus Teil 0 abgearbeitet | SafeInCloud ✅ 14.12.2026: Mac und iPhone (neue App „Safe“) über WebDAV, beide Richtungen am Zeitstempel von `SafeInCloud.db` geprüft, Autofill umgestellt · Obsidian offen |
+| Apps mit Dropbox-Sync umgestellt | Liste aus Teil 0 abgearbeitet | SafeInCloud ✅ 14.12.2026: Mac und iPhone (neue App „Safe“) über WebDAV, beide Richtungen am Zeitstempel von `SafeInCloud.db` geprüft, Autofill umgestellt · Obsidian nicht betroffen (17.12.2026: Vaults in iCloud, kein Sync, keine Plugins) |
 | Freigaben neu angelegt | Liste | |
 | Bandordner umgezogen (I.3a): Nachlauf fehlt / abweichend, Freigabe an Gruppe `band` | 0 / 0, ok | |
 | Erster Gast: Einladungsmail, Passwort selbst gesetzt, Freigabe-Mail | ok | |
@@ -3052,6 +3052,8 @@ Reihenfolge = empfohlene Priorität, jeweils mit dem Risiko bis dahin.
 ---
 
 ## Rezept-Changelog
+
+**1.9 (17.12.2026)** — Obsidian geklärt: aktive Vaults liegen in iCloud, keine Umstellung nötig (Teil 0 und Ergebnisprotokoll I ergänzt).
 
 **1.8 (14.12.2026)** — SafeInCloud umgestellt.
 - **F.1 Schritt 2:** `auth-app create --user-name` mit der Keycloak-ID statt `rico` (Stolperstein 38 ergänzt).
