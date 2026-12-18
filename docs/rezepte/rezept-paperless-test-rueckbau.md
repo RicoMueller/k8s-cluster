@@ -2,11 +2,11 @@
 
 > Entfernt das Paperless-ngx-Testsystem (Namespace `paperless-test`) vollständig aus Pantheon: Flux-Kustomization, Workloads, beide iSCSI-LUNs auf dem QNAP, das statische NFS-PV, die Homepage-Kachel, Datenbank und Rolle `paperless_test` in `pantheon-pg` sowie den lokalen DNS-Eintrag. Das Produktivsystem `paperless` bleibt unberührt — jeder Block prüft das ausdrücklich.
 
-*Rezeptversion: 1.0 — Dezember 2026 · Cluster: Pantheon*
+*Rezeptversion: 1.1 — Dezember 2026 · Cluster: Pantheon*
 
 > **Status:** Entwurf vom 18.12.2026, noch kein Block begonnen. Der Bestand unten ist am 18.12.2026 im Cluster abgefragt worden; Teil 0 wiederholt die Abfrage vor dem ersten Commit.
 
-> **Reihenfolge der Vorhaben (CLAUDE.md: sequenziell).** Laufendes Vorhaben ist OpenCloud (Block I). Der Rückbau ist klein (ein Abend), aber nicht dringend. Ob er dazwischengeschoben wird oder nach OpenCloud kommt, entscheidet Rico (Entscheidung 4).
+> **Reihenfolge der Vorhaben (CLAUDE.md: sequenziell).** Laufendes Vorhaben ist OpenCloud (Block I). Der Rückbau ist klein (ein Abend), aber nicht dringend. **Entschieden 18.12.2026:** Start erst nach OpenCloud Block I, Docmost und OpenProject (Entscheidung 4).
 
 ---
 
@@ -33,14 +33,14 @@ Das Testsystem diente als Spiegel des Produktivbestands für den Sprung auf Pape
 
 Ergebnis dieses Rezepts: Nichts mehr von `paperless-test` im Cluster, auf dem QNAP, in `pantheon-pg`, im DNS oder auf der Homepage; das Repository enthält es nur noch in der Git-Historie.
 
-## Entscheidungen *(offen — Rico, vor Teil 0)*
+## Entscheidungen *(Rico, 18.12.2026)*
 
 | # | Frage | Vorschlag | Entscheidung |
 |---|---|---|---|
-| 1 | Wird das Testsystem noch gebraucht? | **Nein, rückbauen.** Für künftige große Versionssprünge lässt es sich aus der Git-Historie wieder aufbauen (siehe *Rückweg*). | |
-| 2 | Schlussarchiv von Datenbank und Medien vor dem Rückbau? | **Nein.** Der Bestand ist ein Spiegel des Produktivsystems, das selbst über Barman, QNAP-Snapshots und Off-site gesichert ist. Ausnahme: Rico hat im Testsystem eigene, nicht im Produktivsystem vorhandene Daten angelegt — dann vorher Archiv (Muster: Docmost-Rezept H.1). | |
-| 3 | Darf Claude Code die beiden SOPS-Dateien per `git rm` entfernen? | **Ja.** Der Inhalt wird weder gelesen noch verändert, nur die Datei gelöscht (Grenzfall zu harter Regel 2, daher ausdrücklich). Alternativ führt Rico die beiden `git rm` selbst aus. | |
-| 4 | Zeitpunkt | Nach OpenCloud Block I oder in einer Wartezeit von OpenCloud Block J. | |
+| 1 | Wird das Testsystem noch gebraucht? | **Nein, rückbauen.** Für künftige große Versionssprünge lässt es sich aus der Git-Historie wieder aufbauen (siehe *Rückweg*). | **Rückbauen** |
+| 2 | Schlussarchiv von Datenbank und Medien vor dem Rückbau? | **Nein.** Der Bestand ist ein Spiegel des Produktivsystems, das selbst über Barman, QNAP-Snapshots und Off-site gesichert ist. Ausnahme: Rico hat im Testsystem eigene, nicht im Produktivsystem vorhandene Daten angelegt — dann vorher Archiv (Muster: Docmost-Rezept H.1). | **Kein Archiv** |
+| 3 | Darf Claude Code die beiden SOPS-Dateien per `git rm` entfernen? | **Ja.** Der Inhalt wird weder gelesen noch verändert, nur die Datei gelöscht (Grenzfall zu harter Regel 2, daher ausdrücklich). Alternativ führt Rico die beiden `git rm` selbst aus. | **Claude Code entfernt die Dateien per `git rm`** |
+| 4 | Zeitpunkt | Nach OpenCloud Block I oder in einer Wartezeit von OpenCloud Block J. | **Nach OpenCloud Block I, Docmost und OpenProject** |
 
 ## Bestand *(Ist am 18.12.2026)*
 
@@ -120,6 +120,8 @@ Erwartung: Produktiv-Deployments `READY 1/1`, alle Produktiv-PVCs `Bound` auf ei
 
 ## 0.4 — ⏸ HALT: Entscheidungen
 
+> ✅ Entscheidungen am 18.12.2026 eingetragen (kein Archiv). Beim Start nur kurz bestätigen lassen, dass sie noch gelten.
+>
 > **⏸ HALT [Rico]** Entscheidungen 1–4 in die Tabelle eintragen. Bei Entscheidung 2 = „Archiv": zuerst Archiv nach dem Muster Docmost-Rezept H.1 (Datenbank `paperless_test`, Medien aus `/usr/src/paperless/media`), dann weiter.
 >
 > **Fortsetzungssatz:** „Entscheidungen eingetragen, weiter mit Block A."
@@ -298,3 +300,4 @@ git commit -m "docs(paperless): document removal of paperless-test"
 | Version | Datum | Änderung |
 |---|---|---|
 | 1.0 | 18.12.2026 | Erstfassung nach Bestandsaufnahme im Cluster |
+| 1.1 | 18.12.2026 | Entscheidungen 1–4 von Rico eingetragen |
