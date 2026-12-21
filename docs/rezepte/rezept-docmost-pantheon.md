@@ -307,16 +307,16 @@ kubectl exec -n affine deploy/affine -c affine -- du -sh /root/.affine/storage
 
 | Prüfpunkt | Erwartung | Ist |
 |---|---|---|
-| Release / `__DOCMOST_TAG__` | 0.98.x, Tag ohne `v` | |
-| Digest `latest` = Tag | gleich | |
-| Benutzer / `__DOCMOST_UID__` | numerisch, nicht 0 | |
-| Port / Volume | 3000 / `/app/data/storage` | |
-| Migrationen beim Start | ja | |
-| Registrierung | nur Einladung, Domains leer | |
-| Health | `/api/health` | |
-| Gateway-Routen | gleich | |
-| AFFiNE: DB / Blobs | Größen | |
-| AFFiNE: Exportformate, Workspace-Export | Liste | |
+| Release / `__DOCMOST_TAG__` | 0.98.x, Tag ohne `v` | ✅ `v0.98.2` (19.12.2026, nur Node 26.15.1 und Sicherheitsupdates) → **`__DOCMOST_TAG__` = `0.98.2`**; `v0.98.2` im Docker Hub 404. Release-Notes 0.98.0–0.98.2: Bruch nur in 0.98.0 (Hardened Image, `node dist/main`), bereits eingeplant; neu in 0.98.1: Linkvorschauen (serverseitiger Abruf, abschaltbar über `DISABLE_LINK_PREVIEWS`) |
+| Digest `latest` = Tag | gleich | ✅ beide `sha256:a1cb9a3350daeed0929217df75801962f60ad6552f471f03184eb1e5e5a438e5` |
+| Benutzer / `__DOCMOST_UID__` | numerisch, nicht 0 | ✅ `User: 1000` → **`__DOCMOST_UID__` = `1000`**. Veröffentlichtes Image = `Dockerfile.hardened` (`dhi.io/node:26-debian13`, `USER 1000`, `ENV NODE_ENV=production`); das `Dockerfile` im Repository (`node:26-slim`, `USER node`, mit `curl`/`bash`) ist **nicht** das offizielle Image |
+| Port / Volume | 3000 / `/app/data/storage` | ✅ `3000/tcp` / `/app/data/storage`; `WorkingDir /app/apps/server`, `Cmd node dist/main` |
+| Migrationen beim Start | ja | ✅ `DatabaseModule.onApplicationBootstrap` → `migrateToLatest()` bei `NODE_ENV=production` (im Image gesetzt), vor `listen`. **Abweichung:** Migration `20250729T213756` führt `CREATE EXTENSION IF NOT EXISTS unaccent` und `pg_trgm` aus; `vector` wird nicht gebraucht. In `pantheon-pg` verfügbar: `pg_trgm 1.6`, `unaccent 1.1` |
+| Registrierung | nur Einladung, Domains leer | ✅ Community-Quellcode: kein öffentlicher Signup-Endpunkt (`authService.register` nur aus `ee`); `SetupGuard` → 403 „Workspace setup already completed.“ ab dem ersten Workspace; `emailDomains` wird im Community-Code nur beim Annehmen einer Einladung geprüft → in E.3 leer lassen und prüfen |
+| Health | `/api/health` | ✅ `/api/health` (Ping Postgres **und** Redis) und zusätzlich `/api/health/live` (ohne Abhängigkeiten, liefert `ok`) |
+| Gateway-Routen | gleich | ✅ 9 Routen; `http` 7 (alle ohne `sectionName`), `https` 8 (6 mit `*.rm-it.org` + `keycloak-admin`, `keycloak-master-lan`; `paperless-test` `.pantheon.local` passt nicht zum Listener) — konsistent. Namespace `docmost` NotFound, Datenbank `docmost` fehlt, `apps-affine`/`apps-opencloud` Ready |
+| AFFiNE: DB / Blobs | Größen | ✅ DB `affine` 22 MB; PVC `affine-storage` 10 Gi, davon `/root/.affine/storage` 1,9 MB |
+| AFFiNE: Exportformate, Workspace-Export | Liste | offen (Rico, 0.6) |
 
 ---
 
