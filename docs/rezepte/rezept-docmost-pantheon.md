@@ -68,7 +68,7 @@ Ein Wiki für zwei Personen, das AFFiNE ablöst. Ergebnis dieses Rezepts:
 | D ✅ 21.12.2026 | Flux-Kustomization `apps-docmost`, Rollout, `/api/health` | Push freigeben | ~15 Min | 0 | Docmost läuft intern |
 | E ✅ 21.12.2026 | Access-Application, DNS, Workspace-Setup **ohne Pause**, Partner, Mailtest | ~20 Min | Gegenproben | 1 | extern erreichbar |
 | F | QNAP-Snapshots, Off-site-Erstlauf, Restore-Probe | ~5 Min | ~15 Min | 1 | Backup aktiv |
-| G | Greenfield: Spaces anlegen, Live-Test zu zweit (Umzug entfällt, Entscheidung 11) | ~30 Min (zu zweit) | Prüfungen | 0 | — |
+| G ✅ 21.12.2026 | Greenfield: Spaces anlegen, Live-Test zu zweit (Umzug entfällt, Entscheidung 11) | ~30 Min (zu zweit) | Prüfungen | 0 | — |
 | H | Entscheidungstor, Schlussarchiv, AFFiNE abbauen | ~20 Min | ~20 Min | 2 | AFFiNE entfernt |
 
 **Nachmittag-Ziel:** Teil 0 bis F in einem Durchgang (≈ 3 h, davon Rico ≈ 1 h). Block G ist Inhaltsarbeit und hängt am Umfang in AFFiNE; Block H frühestens 14 Tage später.
@@ -968,6 +968,8 @@ kubectl exec -n docmost deploy/docmost -c offsite -- env MODE=verify sh /script/
 
 Spaces nach Bedarf anlegen (z. B. je Kunde/Thema). Keine Übernahmeliste.
 
+**Ist 21.12.2026:** Space „Klarteo“ (Rico und Partner, beide `admin`) mit ersten Seiten angelegt; 14 Seiten im Workspace.
+
 ## G.2 — ~~Dokumente~~ *(entfällt, Greenfield)*
 
 1. In AFFiNE je Dokument *Export → Markdown* (oder HTML, wenn Tabellen/Datenbanken darin sind; Formate aus 0.6). Bei mehreren Dateien: als ZIP bündeln.
@@ -985,11 +987,11 @@ Beide gleichzeitig: dieselbe Seite bearbeiten (Cursor des anderen sichtbar), Kom
 
 | Prüfpunkt | Erwartung | Ist |
 |---|---|---|
-| Gleichzeitiges Bearbeiten einer Seite | ohne Konflikt | |
-| Gemeinsames Arbeiten an einer Zeichnung | für die Arbeitsweise ausreichend | |
-| Erwähnung erzeugt Benachrichtigung | ja | |
-| Link aus Todoist öffnet die Seite (nach Access-Anmeldung) | ja | |
-| Mobil im Browser nutzbar | ja | |
+| Gleichzeitiges Bearbeiten einer Seite | ohne Konflikt | ✅ 21.12.2026: „2026-12-21 Gründertreffen“ mit 2 Bearbeitern, Speicherstände beider abwechselnd (16:44/16:51/16:57 UTC), keine Fehler |
+| Gemeinsames Arbeiten an einer Zeichnung | für die Arbeitsweise ausreichend | ✅ 21.12.2026 laut Rico und Partner (in der Datenbank kein geänderter Zeichnungsanhang nachweisbar) |
+| Erwähnung erzeugt Benachrichtigung | ja | ✅ 21.12.2026 laut Rico (in der Datenbank 0 Kommentare und keine Erwähnungs-Benachrichtigung nachweisbar) |
+| Link aus Todoist öffnet die Seite (nach Access-Anmeldung) | ja | ✅ 21.12.2026 laut Rico (außerhalb des Clusters, nicht prüfbar) |
+| Mobil im Browser nutzbar | ja | ✅ 21.12.2026 laut Rico |
 
 > **Fällt „Gemeinsames Arbeiten an einer Zeichnung" durch: STOPP.** Befund beschreiben; Rico entscheidet, ob AFFiNE fürs Whiteboard bleibt (dann Block H nur für Dokumente) oder die Einschränkung akzeptiert wird. Nachtrag in Architekturentscheidung 6.
 
@@ -1121,3 +1123,4 @@ Claude Code: `affine-database.yaml` und `affine-role.yaml` zuerst auf `ensure: a
 | 1.5 | 21.12.2026 | D.2: Health-Prüfung aus dem Sidecar über `127.0.0.1` statt `localhost` (busybox löst `localhost` als `::1` auf, Docmost lauscht nur auf IPv4) |
 | 1.6 | 21.12.2026 | Stolperstein 1: leere POSTs kommen über `cloudflared` chunked ohne `Content-Type` an, Fastify antwortet 415. C.6: `HTTPRoute` mit zwei Regeln (`text/plain` für Anfragen ohne Typ). Erste Regel (`octet-stream` entfernen) war wirkungslos und ist ersetzt |
 | 1.7 | 21.12.2026 | E.4: Partner im Workspace `member`, im Space „Klarteo“ `admin` (Rico, gewollt); Test der Reset-Mail bewusst ausgelassen (Rico). G.1 begonnen: Space „Klarteo“ |
+| 1.8 | 21.12.2026 | G.4 Live-Test zu zweit grün (Rico und Partner); gleichzeitiges Bearbeiten in der Datenbank belegt, übrige Punkte laut Rico. Block G ✅, H-Bedingung 3 erfüllt |
