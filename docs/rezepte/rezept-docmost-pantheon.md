@@ -63,8 +63,8 @@ Ein Wiki für zwei Personen, das AFFiNE ablöst. Ergebnis dieses Rezepts:
 |---|---|---|---|---|---|
 | 0 ✅ 21.12.2026 | Rezept einchecken, Vorab-Checks, Versionen, Image-Eigenschaften, AFFiNE-Bestand | ~5 Min | ~25 Min | 0 | keine |
 | A ✅ 21.12.2026 | Secrets: Datenbank, App, SMTP, Off-site (Storage-Box-Sub-Account) | ~20 Min | Prüfung `ENC[` | — | keine |
-| B | DatabaseRole und Database | Push freigeben | ~10 Min | 0 | Rolle + Datenbank live |
-| C | Namespace, PVC, Redis, Deployment mit Sidecar `offsite`, Service, Route, Renovate-Regel | Push freigeben | ~30 Min | 0 | keine (noch kein Schalter) |
+| B ✅ 21.12.2026 | DatabaseRole und Database | Push freigeben | ~10 Min | 0 | Rolle + Datenbank live |
+| C ✅ 21.12.2026 | Namespace, PVC, Redis, Deployment mit Sidecar `offsite`, Service, Route, Renovate-Regel | Push freigeben | ~30 Min | 0 | keine (noch kein Schalter) |
 | D | Flux-Kustomization `apps-docmost`, Rollout, `/api/health` | Push freigeben | ~15 Min | 0 | Docmost läuft intern |
 | E | Access-Application, DNS, Workspace-Setup **ohne Pause**, Partner, Mailtest | ~20 Min | Gegenproben | 1 | extern erreichbar |
 | F | QNAP-Snapshots, Off-site-Erstlauf, Restore-Probe | ~5 Min | ~15 Min | 1 | Backup aktiv |
@@ -753,7 +753,7 @@ spec:
         - name: offsite-secret
           secret:
             secretName: docmost-offsite
-            defaultMode: 0400
+            defaultMode: 0440            # mit fsGroup 1000 lesbar; das Skript kopiert und setzt 600 (wie OpenCloud)
         - name: offsite-script
           configMap:
             name: docmost-offsite-script
@@ -763,7 +763,7 @@ spec:
 
 > `__RCLONE_TAG__` = derselbe Tag wie im OpenCloud-Deployment (`grep 'rclone/rclone:' apps/pantheon/opencloud/opencloud/deployment.yaml`). Variablennamen und Werte nach 0.4 abgleichen; weicht etwas ab, gilt der Quellcode und die Abweichung kommt ins Changelog.
 >
-> **Secret-Modus und Nicht-root:** `defaultMode: 0400` gehört der Gruppe `fsGroup`; rclone liest als UID __DOCMOST_UID__ — das Skript kopiert Konfiguration und Schlüssel ohnehin nach `/work`. Scheitert das Lesen (`permission denied` auf `/secret`), `defaultMode: 0440` setzen.
+> **Secret-Modus und Nicht-root:** `defaultMode: 0440` (seit 1.4, wie OpenCloud): Die Dateien gehören root, Gruppe `fsGroup` 1000; mit `0400` könnte rclone als UID 1000 sie nicht lesen. Das Skript kopiert Konfiguration und Schlüssel nach `/work` und setzt dort `600`.
 
 ## C.6 — Service, HTTPRoute, Kustomization
 
@@ -1089,3 +1089,4 @@ Claude Code: `affine-database.yaml` und `affine-role.yaml` zuerst auf `ensure: a
 | 1.1 | 21.12.2026 | **Abweichung von Entscheidung 3 (Rico, 21.12.2026):** Start vor Abschluss von OpenCloud Block I. Prüfung 0.0 ergab Block I offen (I.3, I.3a, I.4); Rico entscheidet bewusst, Docmost trotzdem zu beginnen. OpenCloud ruht bis zum Abschluss von Docmost bzw. bis Rico umschaltet. |
 | 1.2 | 21.12.2026 | **Greenfield (Rico, Entscheidung 11):** kein Umzug aus AFFiNE. 0.6 nur noch Größen; G.2, G.3, G.5 entfallen; Torbedingung 2 in Block H durch Bestätigung von Rico und Partner ersetzt; Schlussarchiv H.1 bleibt |
 | 1.3 | 21.12.2026 | **Befunde Teil 0 (Rico bestätigt):** Extensions `unaccent` und `pg_trgm` in der `Database`-CR (B.1, Architekturentscheidung 1); Liveness-Probe auf `/api/health/live` statt `/api/health` (C.5); `DISABLE_LINK_PREVIEWS=true` (C.5); Voreinstellung der Suche heißt `database`, nicht `postgres` (Hintergrund); A.1 ohne Label `cnpg.io/reload` — keines der vier bestehenden Rollen-Secrets trägt es (Form von AFFiNE, wie in A.1 vorgesehen) |
+| 1.4 | 21.12.2026 | C.5: Secret-Volume `docmost-offsite` gleich mit `defaultMode: 0440` statt `0400` (im Rezept bereits als Ausweg genannt; OpenCloud-Sidecar läuft so). C.3: `seccompProfile` bei Redis auf Pod-Ebene statt am Container. `__DOCMOST_TAG__` = `0.98.2`, `__DOCMOST_UID__` = `1000`, `__RCLONE_TAG__` = `1.76.0` eingesetzt |
