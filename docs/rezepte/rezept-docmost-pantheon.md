@@ -66,7 +66,7 @@ Ein Wiki für zwei Personen, das AFFiNE ablöst. Ergebnis dieses Rezepts:
 | B ✅ 21.12.2026 | DatabaseRole und Database | Push freigeben | ~10 Min | 0 | Rolle + Datenbank live |
 | C ✅ 21.12.2026 | Namespace, PVC, Redis, Deployment mit Sidecar `offsite`, Service, Route, Renovate-Regel | Push freigeben | ~30 Min | 0 | keine (noch kein Schalter) |
 | D ✅ 21.12.2026 | Flux-Kustomization `apps-docmost`, Rollout, `/api/health` | Push freigeben | ~15 Min | 0 | Docmost läuft intern |
-| E | Access-Application, DNS, Workspace-Setup **ohne Pause**, Partner, Mailtest | ~20 Min | Gegenproben | 1 | extern erreichbar |
+| E ✅ 21.12.2026 | Access-Application, DNS, Workspace-Setup **ohne Pause**, Partner, Mailtest | ~20 Min | Gegenproben | 1 | extern erreichbar |
 | F | QNAP-Snapshots, Off-site-Erstlauf, Restore-Probe | ~5 Min | ~15 Min | 1 | Backup aktiv |
 | G | Greenfield: Spaces anlegen, Live-Test zu zweit (Umzug entfällt, Entscheidung 11) | ~30 Min (zu zweit) | Prüfungen | 0 | — |
 | H | Entscheidungstor, Schlussarchiv, AFFiNE abbauen | ~20 Min | ~20 Min | 2 | AFFiNE entfernt |
@@ -904,9 +904,9 @@ kubectl logs -n docmost deploy/docmost -c docmost --since=30m | grep -iE "mail|s
 |---|---|---|
 | Access vor Docmost | 302 auf Access | ✅ 21.12.2026: HTTP/2 302 auf `rm-it.cloudflareaccess.com`; AFFiNE unverändert 200 |
 | Setup gesperrt nach E.3 | zweiter Aufruf zeigt Login, kein Setup | ✅ `POST /api/auth/setup` → 403 „Workspace setup already completed.“; DB: 1 Workspace „Pantheon“, `email_domains` leer (`{}`), 1 Benutzer `owner` |
-| Einladungsmail angekommen | ja, Absender `Pantheon Wiki <noreply@rm-it.org>` | teilweise: Redis `bull:{email-queue}` 1 completed, 0 failed, Log ohne Fehler (SMTP angenommen); Eingang beim Partner offen; 1 offene Einladung |
-| Partner angemeldet | ja | offen: Einladung Rolle `member` am 21.12.2026 10:28 UTC verschickt, gültig bis 28.12.2026 10:28 UTC, noch nicht angenommen |
-| Passwort-Reset per Mail (Partner) | Mail kommt an | offen |
+| Einladungsmail angekommen | ja, Absender `Pantheon Wiki <noreply@rm-it.org>` | ✅ 21.12.2026: Einladung angenommen; Redis `bull:{email-queue}` 2 completed, 0 failed |
+| Partner angemeldet | ja | ✅ 21.12.2026 13:10 UTC: Konto `member`, Passwort gesetzt, E-Mail bestätigt; offene Einladungen 0. Im Space „Klarteo“ Rolle `admin` — **gewollt (Rico, 21.12.2026)** |
+| Passwort-Reset per Mail (Partner) | Mail kommt an | ⏭ bewusst nicht getestet (Rico, 21.12.2026); SMTP-Versand durch Einladung und Bestätigung belegt |
 
 ---
 
@@ -1120,3 +1120,4 @@ Claude Code: `affine-database.yaml` und `affine-role.yaml` zuerst auf `ensure: a
 | 1.4 | 21.12.2026 | C.5: Secret-Volume `docmost-offsite` gleich mit `defaultMode: 0440` statt `0400` (im Rezept bereits als Ausweg genannt; OpenCloud-Sidecar läuft so). C.3: `seccompProfile` bei Redis auf Pod-Ebene statt am Container. `__DOCMOST_TAG__` = `0.98.2`, `__DOCMOST_UID__` = `1000`, `__RCLONE_TAG__` = `1.76.0` eingesetzt |
 | 1.5 | 21.12.2026 | D.2: Health-Prüfung aus dem Sidecar über `127.0.0.1` statt `localhost` (busybox löst `localhost` als `::1` auf, Docmost lauscht nur auf IPv4) |
 | 1.6 | 21.12.2026 | Stolperstein 1: leere POSTs kommen über `cloudflared` chunked ohne `Content-Type` an, Fastify antwortet 415. C.6: `HTTPRoute` mit zwei Regeln (`text/plain` für Anfragen ohne Typ). Erste Regel (`octet-stream` entfernen) war wirkungslos und ist ersetzt |
+| 1.7 | 21.12.2026 | E.4: Partner im Workspace `member`, im Space „Klarteo“ `admin` (Rico, gewollt); Test der Reset-Mail bewusst ausgelassen (Rico). G.1 begonnen: Space „Klarteo“ |
