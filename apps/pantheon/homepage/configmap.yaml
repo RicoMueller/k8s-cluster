@@ -98,6 +98,9 @@ data:
         # Homepage v2.10.0 hat kein Docmost-Widget -> customapi auf /api/health
         # (öffentlich, prüft Datenbank und Redis). Clusterintern aus demselben Grund
         # wie AFFiNE. Eine öffentliche Versionsabfrage bietet Docmost nicht.
+        # Die Antwort enthält immer "error": {} -> Homepage zeigt "API Error",
+        # außer "error" steht selbst in den Mappings (hier als Anzahl Störungen).
+        # Ist Docmost gestört, antwortet /api/health mit 503 -> dann "API Error".
         - Wiki:
             icon: docmost.png
             href: https://wiki.rm-it.org/
@@ -126,6 +129,9 @@ data:
                       to: OK
                     - any: true
                       to: Fehler
+                - field: error
+                  label: Störungen
+                  format: size
     - Infrastruktur:
         - QNAP NAS:
             icon: qnap.png

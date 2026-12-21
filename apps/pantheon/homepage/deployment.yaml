@@ -21,7 +21,7 @@ spec:
         # Die Konfiguration ist per subPath eingehängt und wird im laufenden Pod
         # nie aktualisiert. Bei jeder Änderung an configmap.yaml diesen Wert
         # anheben, dann startet der Rollout den Pod mit der neuen Konfiguration.
-        pantheon.rm-it.org/config-revision: "2026-12-21-docmost-wiki"
+        pantheon.rm-it.org/config-revision: "2026-12-21-docmost-wiki-error"
     spec:
       serviceAccountName: homepage
       automountServiceAccountToken: true
