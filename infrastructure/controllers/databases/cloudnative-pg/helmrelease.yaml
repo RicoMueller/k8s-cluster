@@ -17,7 +17,7 @@ spec:
   chart:
     spec:
       chart: cloudnative-pg
-      version: "0.29.2"   # Chart 0.29.2 = CNPG 1.30.2; ohne version zog Flux am 17.11.2026 selbst ein neues Chart
+      version: "0.30.0"   # Chart 0.29.2 = CNPG 1.30.2; ohne version zog Flux am 17.11.2026 selbst ein neues Chart
       sourceRef:
         kind: HelmRepository
         name: cloudnative-pg
