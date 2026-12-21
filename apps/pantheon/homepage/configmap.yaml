@@ -27,7 +27,7 @@ data:
     layout:
       Services:
         style: row
-        columns: 3
+        columns: 4
       Infrastruktur:
         style: row
         columns: 4
@@ -95,6 +95,37 @@ data:
                   label: Version
                 - field: edition
                   label: Edition
+        # Homepage v2.10.0 hat kein Docmost-Widget -> customapi auf /api/health
+        # (öffentlich, prüft Datenbank und Redis). Clusterintern aus demselben Grund
+        # wie AFFiNE. Eine öffentliche Versionsabfrage bietet Docmost nicht.
+        - Wiki:
+            icon: docmost.png
+            href: https://wiki.rm-it.org/
+            description: Docmost
+            siteMonitor: http://docmost.docmost.svc.cluster.local/api/health
+            widget:
+              type: customapi
+              url: http://docmost.docmost.svc.cluster.local/api/health
+              refreshInterval: 60000
+              mappings:
+                - field:
+                    info:
+                      database: status
+                  label: Datenbank
+                  remap:
+                    - value: up
+                      to: OK
+                    - any: true
+                      to: Fehler
+                - field:
+                    info:
+                      redis: status
+                  label: Redis
+                  remap:
+                    - value: up
+                      to: OK
+                    - any: true
+                      to: Fehler
     - Infrastruktur:
         - QNAP NAS:
             icon: qnap.png
