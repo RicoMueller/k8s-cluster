@@ -101,7 +101,7 @@ Ein Wiki für zwei Personen, das AFFiNE ablöst. Ergebnis dieses Rezepts:
 | Komponente | Rolle in Pantheon |
 |---|---|
 | `docker.io/docmost/docmost` | Server und Web-Client in einem Image, Port 3000, `CMD ["node", "dist/main"]`. **Seit 0.98.0 auf Docker Hardened Images: keine Shell, kein `curl`/`wget`** — `kubectl exec … sh` geht nicht, Health-Checks nur per HTTP-Probe. |
-| PostgreSQL | Datenbank `docmost`; laut Doku keine Pflicht-Extension (pgvector nur für KI-Funktionen, die aus bleiben). Volltextsuche über PostgreSQL (`SEARCH_DRIVER=postgres`, Voreinstellung). |
+| PostgreSQL | Datenbank `docmost`; Extensions `unaccent` und `pg_trgm` (Migrationen, Teil 0.4), kein pgvector (nur KI-Funktionen, die aus bleiben). Volltextsuche über PostgreSQL (`SEARCH_DRIVER=database`, Voreinstellung, wird nicht gesetzt). |
 | Redis | Warteschlangen (Mail, Import) und Echtzeit-Zusammenarbeit. Upstream-Compose: `--appendonly yes --maxmemory-policy noeviction`. |
 | SMTP | `smtp.ionos.de:587` (STARTTLS), Absender `noreply@rm-it.org` |
 
@@ -116,7 +116,7 @@ Ein Wiki für zwei Personen, das AFFiNE ablöst. Ergebnis dieses Rezepts:
 
 ## Architekturentscheidung 1: Datenbank im Shared-Cluster `pantheon-pg`
 
-> **Entscheidung:** Datenbank `docmost` und Rolle `docmost` deklarativ über CNPG-CRDs in `infrastructure/controllers/databases/pantheon-pg/`, wie AFFiNE und Keycloak. Keine Extension in der `Database`-CR, solange Teil 0.4 keine fordert.
+> **Entscheidung:** Datenbank `docmost` und Rolle `docmost` deklarativ über CNPG-CRDs in `infrastructure/controllers/databases/pantheon-pg/`, wie AFFiNE und Keycloak. Keine Extension in der `Database`-CR, solange Teil 0.4 keine fordert. **Nachtrag 21.12.2026:** Teil 0.4 fordert `unaccent` und `pg_trgm` → beide in der `Database`-CR (B.1).
 >
 > **Verworfen:** eigener PostgreSQL-Pod wie im Upstream-Compose (`postgres:18`) — ungesichert, eigener Lebenszyklus, widerspricht der Pantheon-Datenbankstrategie.
 
@@ -343,8 +343,6 @@ kind: Secret
 metadata:
   name: docmost-db-role
   namespace: databases
-  labels:
-    cnpg.io/reload: "true"
 type: kubernetes.io/basic-auth
 stringData:
   username: docmost
@@ -518,7 +516,14 @@ spec:
     name: pantheon-pg
   name: docmost
   owner: docmost
-  # Keine Extension: pgvector braucht Docmost nur für KI-Funktionen (aus). Teil 0.4.
+  # Docmost-Migration 20250729T213756 legt unaccent und pg_trgm an (Teil 0.4).
+  # CNPG legt sie mit Superuser-Rechten an -> die Rolle docmost braucht kein
+  # CREATE-EXTENSION-Recht (Muster AFFiNE/vector). pgvector braucht Docmost nicht.
+  extensions:
+    - name: unaccent
+      ensure: present
+    - name: pg_trgm
+      ensure: present
 ```
 
 In `infrastructure/controllers/databases/pantheon-pg/kustomization.yaml` anhängen — **Secret und Rolle vor der Datenbank**:
@@ -673,6 +678,9 @@ spec:
               value: 50mb
             - name: DISABLE_TELEMETRY
               value: "true"
+            # Linkvorschauen (seit 0.98.1): der Server ruft eingefügte URLs selbst ab -> aus (Rico, 21.12.2026).
+            - name: DISABLE_LINK_PREVIEWS
+              value: "true"
             # Systemmails über IONOS (wie AFFiNE ADR 5): 587 = STARTTLS, daher SMTP_SECURE=false.
             - name: MAIL_DRIVER
               value: smtp
@@ -706,8 +714,10 @@ spec:
             httpGet: { path: /api/health, port: 3000 }
             periodSeconds: 10
             failureThreshold: 30       # Migrationen beim ersten Start: bis 5 Minuten
+          # Liveness ohne Abhängigkeiten: /api/health pingt Postgres und Redis; ein kurzer
+          # Ausfall von pantheon-pg soll Docmost nicht neu starten (Teil 0.4, Rico 21.12.2026).
           livenessProbe:
-            httpGet: { path: /api/health, port: 3000 }
+            httpGet: { path: /api/health/live, port: 3000 }
             periodSeconds: 30
             failureThreshold: 5
           resources:
@@ -1078,3 +1088,4 @@ Claude Code: `affine-database.yaml` und `affine-role.yaml` zuerst auf `ensure: a
 | 1.0 | 17.12.2026 | Erstfassung nach Ricos Entscheidungen (Docmost ersetzt AFFiNE; Off-site und Renovate-Regel mit der Implementierung) |
 | 1.1 | 21.12.2026 | **Abweichung von Entscheidung 3 (Rico, 21.12.2026):** Start vor Abschluss von OpenCloud Block I. Prüfung 0.0 ergab Block I offen (I.3, I.3a, I.4); Rico entscheidet bewusst, Docmost trotzdem zu beginnen. OpenCloud ruht bis zum Abschluss von Docmost bzw. bis Rico umschaltet. |
 | 1.2 | 21.12.2026 | **Greenfield (Rico, Entscheidung 11):** kein Umzug aus AFFiNE. 0.6 nur noch Größen; G.2, G.3, G.5 entfallen; Torbedingung 2 in Block H durch Bestätigung von Rico und Partner ersetzt; Schlussarchiv H.1 bleibt |
+| 1.3 | 21.12.2026 | **Befunde Teil 0 (Rico bestätigt):** Extensions `unaccent` und `pg_trgm` in der `Database`-CR (B.1, Architekturentscheidung 1); Liveness-Probe auf `/api/health/live` statt `/api/health` (C.5); `DISABLE_LINK_PREVIEWS=true` (C.5); Voreinstellung der Suche heißt `database`, nicht `postgres` (Hintergrund); A.1 ohne Label `cnpg.io/reload` — keines der vier bestehenden Rollen-Secrets trägt es (Form von AFFiNE, wie in A.1 vorgesehen) |
