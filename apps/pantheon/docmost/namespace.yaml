@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: docmost
+  labels:
+    # Docmost läuft als Nicht-root (UID 1000, Teil 0.2), Redis als 999, rclone ohne Privilegien.
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/warn: restricted

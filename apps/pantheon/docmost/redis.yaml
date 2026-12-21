@@ -1,0 +1,54 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: docmost-redis
+  namespace: docmost
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: docmost-redis
+  template:
+    metadata:
+      labels:
+        app: docmost-redis
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        fsGroup: 999
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: redis
+          # renovate: datasource=docker depName=redis
+          image: docker.io/library/redis:8.12-alpine
+          imagePullPolicy: IfNotPresent
+          # Upstream-Compose: noeviction, damit Warteschlangen-Jobs nie verdrängt werden.
+          # Keine Persistenz (wie AFFiNE): Nach einem Neustart gehen nur offene Jobs (z. B. eine
+          # gerade wartende Mail) verloren; Seiten liegen in PostgreSQL.
+          args: ["--save", "", "--appendonly", "no", "--maxmemory-policy", "noeviction"]
+          ports:
+            - containerPort: 6379
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              memory: 64Mi
+              cpu: 25m
+            limits:
+              memory: 256Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: docmost-redis
+  namespace: docmost
+spec:
+  selector:
+    app: docmost-redis
+  ports:
+    - port: 6379
+      targetPort: 6379

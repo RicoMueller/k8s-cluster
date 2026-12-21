@@ -1,0 +1,137 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: docmost
+  namespace: docmost
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate            # RWO-iSCSI-Volume: nie zwei Pods gleichzeitig
+  selector:
+    matchLabels:
+      app: docmost
+  template:
+    metadata:
+      labels:
+        app: docmost
+      annotations:
+        # Anheben, wenn loop.sh geändert wird (Schalter, takt.sh, offsite.sh wirken ohne Neustart)
+        pantheon.rm-it.org/config-revision: "1"
+    spec:
+      enableServiceLinks: false     # sonst injiziert der Service "docmost" DOCMOST_PORT=tcp://…
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000             # Image: USER 1000 (Dockerfile.hardened, Teil 0.2)
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: docmost
+          # renovate: datasource=docker depName=docker.io/docmost/docmost
+          image: docker.io/docmost/docmost:0.98.2
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 3000
+          env:
+            - name: APP_URL
+              value: https://wiki.rm-it.org
+            - name: APP_SECRET
+              valueFrom:
+                secretKeyRef: { name: docmost-secret, key: app-secret }
+            # Reihenfolge wichtig: $(DOCMOST_DB_PASSWORD) wird nur expandiert,
+            # wenn die Variable VOR DATABASE_URL steht (AFFiNE-Stolperstein 3).
+            - name: DOCMOST_DB_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: docmost-secret, key: db-password }
+            - name: DATABASE_URL
+              value: postgresql://docmost:$(DOCMOST_DB_PASSWORD)@pantheon-pg-rw.databases.svc.cluster.local:5432/docmost?schema=public
+            - name: REDIS_URL
+              value: redis://docmost-redis:6379
+            - name: STORAGE_DRIVER
+              value: local
+            - name: FILE_UPLOAD_SIZE_LIMIT
+              value: 50mb
+            - name: DISABLE_TELEMETRY
+              value: "true"
+            # Linkvorschauen (seit 0.98.1): der Server ruft eingefügte URLs selbst ab -> aus (Rico, 21.12.2026).
+            - name: DISABLE_LINK_PREVIEWS
+              value: "true"
+            # Systemmails über IONOS (wie AFFiNE ADR 5): 587 = STARTTLS, daher SMTP_SECURE=false.
+            - name: MAIL_DRIVER
+              value: smtp
+            - name: SMTP_HOST
+              value: smtp.ionos.de
+            - name: SMTP_PORT
+              value: "587"
+            - name: SMTP_SECURE
+              value: "false"
+            - name: SMTP_USERNAME
+              value: noreply@rm-it.org
+            - name: SMTP_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: docmost-smtp, key: smtp-password }
+            - name: MAIL_FROM_ADDRESS
+              value: noreply@rm-it.org
+            - name: MAIL_FROM_NAME
+              value: Pantheon Wiki
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: storage
+              mountPath: /app/data/storage
+          # Das Image hat seit 0.98.0 keine Shell und kein curl -> nur HTTP-Probes.
+          readinessProbe:
+            httpGet: { path: /api/health, port: 3000 }
+            periodSeconds: 15
+          startupProbe:
+            httpGet: { path: /api/health, port: 3000 }
+            periodSeconds: 10
+            failureThreshold: 30       # Migrationen beim ersten Start: bis 5 Minuten
+          # Liveness ohne Abhängigkeiten: /api/health pingt Postgres und Redis; ein kurzer
+          # Ausfall von pantheon-pg soll Docmost nicht neu starten (Teil 0.4, Rico 21.12.2026).
+          livenessProbe:
+            httpGet: { path: /api/health/live, port: 3000 }
+            periodSeconds: 30
+            failureThreshold: 5
+          resources:
+            requests: { memory: 384Mi, cpu: 100m }
+            limits: { memory: 1Gi }
+        # Off-site-Backup (Architekturentscheidung 4): Trident hängt das iSCSI-Volume nicht in einen
+        # zweiten Pod ein, daher Sidecar. Lauf dauert Minuten; ein Tag-Bump ist unkritisch.
+        - name: offsite
+          # renovate: datasource=docker depName=docker.io/rclone/rclone
+          image: docker.io/rclone/rclone:1.76.0
+          imagePullPolicy: IfNotPresent
+          command: ["/bin/sh", "/script/loop.sh"]
+          env:
+            - name: RUN_AT
+              value: "00:47"             # UTC = 01:47 MEZ, vor OpenCloud (01:17 UTC) und Paperless
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - { name: storage, mountPath: /data, readOnly: true }
+            - { name: offsite-secret, mountPath: /secret, readOnly: true }
+            - { name: offsite-script, mountPath: /script, readOnly: true }
+            - { name: offsite-work, mountPath: /work }
+          resources:
+            requests: { memory: 64Mi, cpu: 25m }
+            limits: { memory: 256Mi }
+      volumes:
+        - name: storage
+          persistentVolumeClaim:
+            claimName: docmost-storage
+        - name: offsite-secret
+          secret:
+            secretName: docmost-offsite
+            defaultMode: 0440            # mit fsGroup 1000 lesbar; das Skript kopiert und setzt 600 (wie OpenCloud)
+        - name: offsite-script
+          configMap:
+            name: docmost-offsite-script
+        - name: offsite-work
+          emptyDir: {}

@@ -80,6 +80,11 @@
       "allowedVersions": "/^\\d+\\.\\d+\\.\\d+$/"
     },
     {
+      "description": "Docmost: nur reine X.Y.Z-Tags (nie latest). Vor 1.0 koennen Minor-Versionen brechen (0.98.0: Image ohne Shell und curl, neuer Startbefehl). Datenbank-Migrationen laufen beim Start -> vor Minor-Updates Release-Notes lesen und On-Demand-Backup von pantheon-pg (Rezept Docmost, Architekturentscheidung 5). Kein Automerge.",
+      "matchPackageNames": ["docker.io/docmost/docmost"],
+      "allowedVersions": "/^\\d+\\.\\d+\\.\\d+$/"
+    },
+    {
       "description": "OpenCloud: nur Production-Image mit reinen X.Y.Z-Tags (nie opencloud-rolling, nie latest). init und opencloud stehen im selben Deployment und werden gemeinsam angehoben. Minor/Major nur nach Rezept OpenCloud Teil L.",
       "matchPackageNames": ["docker.io/opencloudeu/opencloud"],
       "allowedVersions": "/^\\d+\\.\\d+\\.\\d+$/"
