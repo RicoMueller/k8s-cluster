@@ -62,7 +62,7 @@ Ein Wiki für zwei Personen, das AFFiNE ablöst. Ergebnis dieses Rezepts:
 | Block | Inhalt | Rico aktiv | Claude Code | HALTs | Wirkung im Cluster |
 |---|---|---|---|---|---|
 | 0 ✅ 21.12.2026 | Rezept einchecken, Vorab-Checks, Versionen, Image-Eigenschaften, AFFiNE-Bestand | ~5 Min | ~25 Min | 0 | keine |
-| A | Secrets: Datenbank, App, SMTP, Off-site (Storage-Box-Sub-Account) | ~20 Min | Prüfung `ENC[` | — | keine |
+| A ✅ 21.12.2026 | Secrets: Datenbank, App, SMTP, Off-site (Storage-Box-Sub-Account) | ~20 Min | Prüfung `ENC[` | — | keine |
 | B | DatabaseRole und Database | Push freigeben | ~10 Min | 0 | Rolle + Datenbank live |
 | C | Namespace, PVC, Redis, Deployment mit Sidecar `offsite`, Service, Route, Renovate-Regel | Push freigeben | ~30 Min | 0 | keine (noch kein Schalter) |
 | D | Flux-Kustomization `apps-docmost`, Rollout, `/api/health` | Push freigeben | ~15 Min | 0 | Docmost läuft intern |
