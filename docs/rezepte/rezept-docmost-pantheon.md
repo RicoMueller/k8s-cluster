@@ -4,7 +4,7 @@
 
 *Rezeptversion: 1.0 — Dezember 2026 · Cluster: Pantheon · Zielversion: Docmost `__DOCMOST_TAG__` (Recherche 17.12.2026: neuestes Release `v0.98.1` vom 02.12.2026, in 0.1 bestätigen)*
 
-> **Status:** Entwurf vom 17.12.2026, noch kein Block begonnen. Die Fakten zu Docmost stammen aus der offiziellen Dokumentation (Installation, Umgebungsvariablen, Konfiguration, Import) und den Release-Notes; alles, was dort nicht eindeutig steht, prüft **Teil 0** gegen Image und Quellcode, bevor eine Datei entsteht. Werte, die erst Teil 0 ermittelt, stehen als `__NAME__` im Rezept.
+> **Status:** Entwurf vom 17.12.2026; begonnen am 21.12.2026 mit Teil 0 (vor Abschluss von OpenCloud Block I, siehe Changelog 1.1). Die Fakten zu Docmost stammen aus der offiziellen Dokumentation (Installation, Umgebungsvariablen, Konfiguration, Import) und den Release-Notes; alles, was dort nicht eindeutig steht, prüft **Teil 0** gegen Image und Quellcode, bevor eine Datei entsteht. Werte, die erst Teil 0 ermittelt, stehen als `__NAME__` im Rezept.
 
 > **Reihenfolge der Vorhaben (CLAUDE.md: sequenziell).** Start frühestens, wenn OpenCloud Block I abgeschlossen ist. OpenCloud Block J wartet danach ohnehin ≥ 30 Tage auf Alltagserfahrung; ob Docmost in diese Wartezeit fällt, entscheidet Rico beim Start. Beim Start `CLAUDE.md` → „Laufendes Vorhaben" auf dieses Rezept umstellen (0.0).
 
@@ -1071,3 +1071,4 @@ Claude Code: `affine-database.yaml` und `affine-role.yaml` zuerst auf `ensure: a
 | Version | Datum | Änderung |
 |---|---|---|
 | 1.0 | 17.12.2026 | Erstfassung nach Ricos Entscheidungen (Docmost ersetzt AFFiNE; Off-site und Renovate-Regel mit der Implementierung) |
+| 1.1 | 21.12.2026 | **Abweichung von Entscheidung 3 (Rico, 21.12.2026):** Start vor Abschluss von OpenCloud Block I. Prüfung 0.0 ergab Block I offen (I.3, I.3a, I.4); Rico entscheidet bewusst, Docmost trotzdem zu beginnen. OpenCloud ruht bis zum Abschluss von Docmost bzw. bis Rico umschaltet. |
