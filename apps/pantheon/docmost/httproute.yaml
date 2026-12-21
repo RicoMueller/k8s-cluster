@@ -11,6 +11,25 @@ spec:
   hostnames:
     - wiki.rm-it.org
   rules:
+    # Über Cloudflare/Tunnel kommen leere POSTs (z. B. /api/workspace/public) mit
+    # "Content-Type: application/octet-stream" an; Fastify (Docmost) kennt den Typ nicht
+    # und antwortet 415 -> Setup und Login scheitern. Header am Gateway entfernen
+    # (Rezept Docmost, Changelog 1.6; Befund 21.12.2026).
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+          headers:
+            - type: Exact
+              name: Content-Type
+              value: application/octet-stream
+      filters:
+        - type: RequestHeaderModifier
+          requestHeaderModifier:
+            remove: ["Content-Type"]
+      backendRefs:
+        - name: docmost
+          port: 80
     - matches:
         - path:
             type: PathPrefix
