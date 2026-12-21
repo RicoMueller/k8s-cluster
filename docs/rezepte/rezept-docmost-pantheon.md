@@ -22,7 +22,7 @@
 - **Block D** — Rollout und interne Verifikation *(Claude Code)*
 - **Block E** — Externer Zugang, Workspace, Partner *(⏸ HALT, Rico)*
 - **Block F** — Backup: Snapshots, Off-site-Erstlauf, Restore-Probe *(1 HALT)*
-- **Block G** — Umzug aus AFFiNE *(Rico und Partner, Claude Code prüft)*
+- **Block G** — Greenfield-Start und Live-Test *(Rico und Partner, Claude Code prüft)*
 - **Block H** — Entscheidungstor und Abbau von AFFiNE *(Rico entscheidet)*
 - **Definition of Done** · **Bewusst zurückgestellt** · **Changelog**
 
@@ -38,7 +38,7 @@ Ein Wiki für zwei Personen, das AFFiNE ablöst. Ergebnis dieses Rezepts:
 4. Anhänge liegen auf einem PVC (10 Gi, erweiterbar), gesichert durch QNAP-Snapshots (täglich, 14 Tage) und ein nächtliches, verschlüsseltes Off-site-Backup auf die Hetzner Storage Box — **ab dem ersten Tag**.
 5. Docmost verschickt Systemmails (Einladungen, Passwort-Reset) als `Pantheon Wiki <noreply@rm-it.org>` über IONOS.
 6. Image-Updates kommen als Renovate-Pull-Request mit eigener Regel — **ab dem ersten Tag**.
-7. Alle Inhalte aus AFFiNE sind umgezogen oder bewusst archiviert; AFFiNE ist abgebaut (Block H), Datenbank und Blobs sind vorher endgültig archiviert.
+7. Docmost startet leer (Greenfield, Entscheidung 11); AFFiNE ist abgebaut (Block H), Datenbank und Blobs sind vorher endgültig archiviert.
 
 ## Entscheidungen (Rico, 17.12.2026)
 
@@ -54,20 +54,21 @@ Ein Wiki für zwei Personen, das AFFiNE ablöst. Ergebnis dieses Rezepts:
 | 8 | Systemmails | IONOS-Postfach `noreply@rm-it.org` wiederverwenden |
 | 9 | Erstes Konto | Rico legt den Workspace an, Partner per Einladung, Registrierung bleibt zu |
 | 10 | Renovate | **Eigene Regel direkt mit der Implementierung** |
+| 11 | Umzug aus AFFiNE? *(Rico, 21.12.2026)* | **Nein — Greenfield.** Docmost startet leer; kein Export aus AFFiNE, keine Übernahmeliste. AFFiNE wird vor dem Abbau nur technisch archiviert (H.1) |
 | — | Später | Struktur der Spaces, Homepage-Kachel (kommt mit dem Abbau von AFFiNE in Block H ohnehin) |
 
 ## Blockplan
 
 | Block | Inhalt | Rico aktiv | Claude Code | HALTs | Wirkung im Cluster |
 |---|---|---|---|---|---|
-| 0 | Rezept einchecken, Vorab-Checks, Versionen, Image-Eigenschaften, AFFiNE-Bestand | ~5 Min | ~25 Min | 0 | keine |
+| 0 ✅ 21.12.2026 | Rezept einchecken, Vorab-Checks, Versionen, Image-Eigenschaften, AFFiNE-Bestand | ~5 Min | ~25 Min | 0 | keine |
 | A | Secrets: Datenbank, App, SMTP, Off-site (Storage-Box-Sub-Account) | ~20 Min | Prüfung `ENC[` | — | keine |
 | B | DatabaseRole und Database | Push freigeben | ~10 Min | 0 | Rolle + Datenbank live |
 | C | Namespace, PVC, Redis, Deployment mit Sidecar `offsite`, Service, Route, Renovate-Regel | Push freigeben | ~30 Min | 0 | keine (noch kein Schalter) |
 | D | Flux-Kustomization `apps-docmost`, Rollout, `/api/health` | Push freigeben | ~15 Min | 0 | Docmost läuft intern |
 | E | Access-Application, DNS, Workspace-Setup **ohne Pause**, Partner, Mailtest | ~20 Min | Gegenproben | 1 | extern erreichbar |
 | F | QNAP-Snapshots, Off-site-Erstlauf, Restore-Probe | ~5 Min | ~15 Min | 1 | Backup aktiv |
-| G | Inhalte aus AFFiNE übernehmen, Whiteboards neu anlegen, Live-Test | 1–2 h (zu zweit) | Prüfungen | 0 | — |
+| G | Greenfield: Spaces anlegen, Live-Test zu zweit (Umzug entfällt, Entscheidung 11) | ~30 Min (zu zweit) | Prüfungen | 0 | — |
 | H | Entscheidungstor, Schlussarchiv, AFFiNE abbauen | ~20 Min | ~20 Min | 2 | AFFiNE entfernt |
 
 **Nachmittag-Ziel:** Teil 0 bis F in einem Durchgang (≈ 3 h, davon Rico ≈ 1 h). Block G ist Inhaltsarbeit und hängt am Umfang in AFFiNE; Block H frühestens 14 Tage später.
@@ -168,8 +169,8 @@ Ein Wiki für zwei Personen, das AFFiNE ablöst. Ergebnis dieses Rezepts:
 > **Problemstellung.** Docmost ist ein Wiki mit eingebetteten Zeichnungen (Excalidraw, draw.io), **kein unendliches, gemeinsam live bearbeitetes Canvas** wie AFFiNE Edgeless. AFFiNE-Whiteboards lassen sich nach dem Stand der Recherche nur als Bild (PNG) exportieren, nicht als bearbeitbare Zeichnung.
 >
 > **Entscheidung (Rico, 17.12.2026):** Docmost ersetzt AFFiNE vollständig. Daraus folgt:
-> 1. **Dokumente** ziehen per Markdown-/HTML-Export und Docmost-Import um (G.2).
-> 2. **Whiteboards** werden als PNG archiviert und die **noch genutzten** in Excalidraw-Blöcken in Docmost neu angelegt (G.3).
+> 1. ~~**Dokumente** ziehen per Markdown-/HTML-Export und Docmost-Import um (G.2).~~ Entfällt: Greenfield (Entscheidung 11, 21.12.2026).
+> 2. ~~**Whiteboards** werden als PNG archiviert und die **noch genutzten** in Excalidraw-Blöcken in Docmost neu angelegt (G.3).~~ Entfällt: Greenfield; benötigte Zeichnungen entstehen neu in Docmost.
 > 3. **Live-Test zu zweit** (G.4) prüft, ob gemeinsames Zeichnen in Docmost für die Arbeitsweise reicht. Fällt er durch: anhalten, Rico entscheidet (AFFiNE nur fürs Whiteboard behalten oder Abstriche hinnehmen).
 > 4. **Abbau erst nach Entscheidungstor** (Block H) und **nach einem Schlussarchiv** von AFFiNE-Datenbank und -Blobs. Grund: `reclaimPolicy: Delete` — sobald Flux den Namespace `affine` entfernt, löscht Trident das PVC **und die LUN**.
 
@@ -301,7 +302,9 @@ kubectl get pvc -n affine affine-storage -o jsonpath='{.status.capacity.storage}
 kubectl exec -n affine deploy/affine -c affine -- du -sh /root/.affine/storage
 ```
 
-**Rico (mit Partner):** In AFFiNE die Workspaces durchgehen und eine Liste anlegen (nicht im Repository, sondern als erste Seite in Docmost nach E.3): je Dokument/Whiteboard **übernehmen**, **nur archivieren** oder **weg**. Außerdem in einem Dokument und einem Whiteboard das Menü *Export* öffnen und notieren, welche Formate angeboten werden (Markdown, HTML, PDF, PNG, Snapshot) und ob es einen Export für den ganzen Workspace gibt. → Abschnitt „AFFiNE" in `UPSTREAM.md`.
+> **Entfällt seit 21.12.2026 (Greenfield, Entscheidung 11):** keine Übernahmeliste, keine Exportformate. Es bleiben nur die Größen oben (für das Schlussarchiv H.1).
+
+~~**Rico (mit Partner):** In AFFiNE die Workspaces durchgehen und eine Liste anlegen (nicht im Repository, sondern als erste Seite in Docmost nach E.3): je Dokument/Whiteboard **übernehmen**, **nur archivieren** oder **weg**. Außerdem in einem Dokument und einem Whiteboard das Menü *Export* öffnen und notieren, welche Formate angeboten werden (Markdown, HTML, PDF, PNG, Snapshot) und ob es einen Export für den ganzen Workspace gibt. → Abschnitt „AFFiNE" in `UPSTREAM.md`.~~
 
 ### Ergebnisprotokoll Teil 0
 
@@ -316,7 +319,7 @@ kubectl exec -n affine deploy/affine -c affine -- du -sh /root/.affine/storage
 | Health | `/api/health` | ✅ `/api/health` (Ping Postgres **und** Redis) und zusätzlich `/api/health/live` (ohne Abhängigkeiten, liefert `ok`) |
 | Gateway-Routen | gleich | ✅ 9 Routen; `http` 7 (alle ohne `sectionName`), `https` 8 (6 mit `*.rm-it.org` + `keycloak-admin`, `keycloak-master-lan`; `paperless-test` `.pantheon.local` passt nicht zum Listener) — konsistent. Namespace `docmost` NotFound, Datenbank `docmost` fehlt, `apps-affine`/`apps-opencloud` Ready |
 | AFFiNE: DB / Blobs | Größen | ✅ DB `affine` 22 MB; PVC `affine-storage` 10 Gi, davon `/root/.affine/storage` 1,9 MB |
-| AFFiNE: Exportformate, Workspace-Export | Liste | offen (Rico, 0.6) |
+| AFFiNE: Exportformate, Workspace-Export | Liste | entfällt — Greenfield (Entscheidung 11, 21.12.2026) |
 
 ---
 
@@ -554,7 +557,7 @@ kubectl cnpg psql pantheon-pg -n databases -- -tAc \
 
 ## C.1 — `UPSTREAM.md` und Namespace
 
-`apps/pantheon/docmost/UPSTREAM.md`: Ergebnisprotokoll Teil 0 (Tag, Digest, UID, Variablen, Registrierungsweg, Exportformate AFFiNE) — ohne Geheimnisse.
+`apps/pantheon/docmost/UPSTREAM.md`: Ergebnisprotokoll Teil 0 (Tag, Digest, UID, Variablen, Registrierungsweg) — ohne Geheimnisse.
 
 `namespace.yaml`:
 
@@ -935,19 +938,21 @@ kubectl exec -n docmost deploy/docmost -c offsite -- env MODE=verify sh /script/
 
 ---
 
-# Block G — Umzug aus AFFiNE *(Rico und Partner; Claude Code prüft)*
+# Block G — Greenfield-Start und Live-Test *(Rico und Partner; Claude Code prüft)*
+
+> **Seit 21.12.2026 (Entscheidung 11):** kein Umzug aus AFFiNE. G.2, G.3 und G.5 entfallen und bleiben nur zur Nachvollziehbarkeit durchgestrichen stehen.
 
 ## G.1 — Struktur anlegen
 
-Spaces nach der Liste aus 0.6 anlegen (z. B. je Kunde/Thema). Die Liste selbst als erste Seite im Space „Intern" ablegen und dort je Eintrag den Status pflegen: *übernommen* / *archiviert* / *verworfen*.
+Spaces nach Bedarf anlegen (z. B. je Kunde/Thema). Keine Übernahmeliste.
 
-## G.2 — Dokumente
+## G.2 — ~~Dokumente~~ *(entfällt, Greenfield)*
 
 1. In AFFiNE je Dokument *Export → Markdown* (oder HTML, wenn Tabellen/Datenbanken darin sind; Formate aus 0.6). Bei mehreren Dateien: als ZIP bündeln.
 2. In Docmost im Ziel-Space *Import → Markdown/HTML* bzw. *ZIP*.
 3. Stichprobe je Dokument: Überschriften, Listen, Bilder, Links. Fehlende Bilder von Hand nachziehen; interne AFFiNE-Links zeigen ins Leere und werden in Docmost neu gesetzt.
 
-## G.3 — Whiteboards
+## G.3 — ~~Whiteboards~~ *(entfällt, Greenfield)*
 
 1. Jedes Whiteboard in AFFiNE als **PNG** exportieren (Archiv, G.5).
 2. **Nur die noch genutzten** in Docmost neu anlegen: Seite mit Excalidraw-Block (frei zeichnen, Notizzettel, Pfeile) oder draw.io (Diagramme). Das PNG als Bild darunter legen, bis die Neuanlage fertig ist.
@@ -966,7 +971,7 @@ Beide gleichzeitig: dieselbe Seite bearbeiten (Cursor des anderen sichtbar), Kom
 
 > **Fällt „Gemeinsames Arbeiten an einer Zeichnung" durch: STOPP.** Befund beschreiben; Rico entscheidet, ob AFFiNE fürs Whiteboard bleibt (dann Block H nur für Dokumente) oder die Einschränkung akzeptiert wird. Nachtrag in Architekturentscheidung 6.
 
-## G.5 — Exporte archivieren
+## G.5 — ~~Exporte archivieren~~ *(entfällt, Greenfield)*
 
 Alle Exporte aus G.2/G.3 (Markdown, HTML, PNG) als ZIP in **OpenCloud** ablegen, Ordner `Archiv/AFFiNE/` — damit liegen sie im OpenCloud-Off-site-Backup.
 
@@ -979,7 +984,7 @@ Alle Exporte aus G.2/G.3 (Markdown, HTML, PNG) als ZIP in **OpenCloud** ablegen,
 | # | Bedingung | Nachweis |
 |---|---|---|
 | 1 | ≥ 14 Tage Alltag beider Partner nur mit Docmost | Einschätzung Rico und Partner |
-| 2 | Liste aus G.1 vollständig: jeder Eintrag *übernommen*, *archiviert* oder *verworfen* | Docmost-Seite |
+| 2 | ~~Liste aus G.1 vollständig~~ — entfällt (Greenfield, Entscheidung 11); stattdessen: Rico und Partner bestätigen, dass in AFFiNE nichts mehr gebraucht wird | Einschätzung Rico und Partner |
 | 3 | Live-Test G.4 grün | Ergebnisprotokoll G |
 | 4 | Off-site ≥ 7 Nächte in Folge erfolgreich, Restore-Probe ≤ 7 Tage alt | `kubectl logs -n docmost deploy/docmost -c offsite \| grep '== Lauf'` |
 | 5 | Barman-Base-Backup nach dem letzten AFFiNE-Arbeitstag vorhanden | `kubectl get backup -n databases` |
@@ -998,7 +1003,7 @@ Alle Exporte aus G.2/G.3 (Markdown, HTML, PNG) als ZIP in **OpenCloud** ablegen,
 > P=$(kubectl get cluster pantheon-pg -n databases -o jsonpath='{.status.currentPrimary}')
 > kubectl exec -n databases "$P" -c postgres -- pg_dump -Fc -d affine > "$ARCHIV/affine.dump"
 > ls -la "$ARCHIV"; tar -tzf "$ARCHIV/affine-storage.tar.gz" | wc -l
-> # Erwartung: beide Dateien > 0 Byte; Anzahl Einträge ≈ Bestand aus 0.6
+> # Erwartung: beide Dateien > 0 Byte; Blobs ≈ 1,9 MB (Bestand 0.6, 21.12.2026)
 > ```
 > Danach den Ordner nach OpenCloud `Archiv/AFFiNE/` hochladen (liegt dann im OpenCloud-Off-site-Backup) und lokal löschen.
 >
@@ -1072,3 +1077,4 @@ Claude Code: `affine-database.yaml` und `affine-role.yaml` zuerst auf `ensure: a
 |---|---|---|
 | 1.0 | 17.12.2026 | Erstfassung nach Ricos Entscheidungen (Docmost ersetzt AFFiNE; Off-site und Renovate-Regel mit der Implementierung) |
 | 1.1 | 21.12.2026 | **Abweichung von Entscheidung 3 (Rico, 21.12.2026):** Start vor Abschluss von OpenCloud Block I. Prüfung 0.0 ergab Block I offen (I.3, I.3a, I.4); Rico entscheidet bewusst, Docmost trotzdem zu beginnen. OpenCloud ruht bis zum Abschluss von Docmost bzw. bis Rico umschaltet. |
+| 1.2 | 21.12.2026 | **Greenfield (Rico, Entscheidung 11):** kein Umzug aus AFFiNE. 0.6 nur noch Größen; G.2, G.3, G.5 entfallen; Torbedingung 2 in Block H durch Bestätigung von Rico und Partner ersetzt; Schlussarchiv H.1 bleibt |
