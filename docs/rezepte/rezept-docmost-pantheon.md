@@ -65,7 +65,7 @@ Ein Wiki für zwei Personen, das AFFiNE ablöst. Ergebnis dieses Rezepts:
 | A ✅ 21.12.2026 | Secrets: Datenbank, App, SMTP, Off-site (Storage-Box-Sub-Account) | ~20 Min | Prüfung `ENC[` | — | keine |
 | B ✅ 21.12.2026 | DatabaseRole und Database | Push freigeben | ~10 Min | 0 | Rolle + Datenbank live |
 | C ✅ 21.12.2026 | Namespace, PVC, Redis, Deployment mit Sidecar `offsite`, Service, Route, Renovate-Regel | Push freigeben | ~30 Min | 0 | keine (noch kein Schalter) |
-| D | Flux-Kustomization `apps-docmost`, Rollout, `/api/health` | Push freigeben | ~15 Min | 0 | Docmost läuft intern |
+| D ✅ 21.12.2026 | Flux-Kustomization `apps-docmost`, Rollout, `/api/health` | Push freigeben | ~15 Min | 0 | Docmost läuft intern |
 | E | Access-Application, DNS, Workspace-Setup **ohne Pause**, Partner, Mailtest | ~20 Min | Gegenproben | 1 | extern erreichbar |
 | F | QNAP-Snapshots, Off-site-Erstlauf, Restore-Probe | ~5 Min | ~15 Min | 1 | Backup aktiv |
 | G | Greenfield: Spaces anlegen, Live-Test zu zweit (Umzug entfällt, Entscheidung 11) | ~30 Min (zu zweit) | Prüfungen | 0 | — |
@@ -845,7 +845,8 @@ kubectl get pod -n docmost -l app=docmost        # Erwartung: 2/2 Running
 kubectl logs -n docmost deploy/docmost -c docmost --tail=40 | grep -iE "migrat|error|listen|started"
 # Erwartung: Migrationen ausgeführt, keine Fehler, Server lauscht auf 3000
 # Docmost hat keine Shell -> Health über den Sidecar (gleicher Pod, busybox-wget im rclone-Image)
-kubectl exec -n docmost deploy/docmost -c offsite -- wget -qO- http://localhost:3000/api/health; echo
+# 127.0.0.1 statt localhost: busybox löst localhost als ::1 auf, Docmost lauscht nur auf IPv4 (1.5)
+kubectl exec -n docmost deploy/docmost -c offsite -- wget -qO- http://127.0.0.1:3000/api/health; echo
 kubectl exec -n docmost deploy/docmost -c offsite -- wget -qO- http://docmost.docmost.svc.cluster.local/api/health; echo
 # Erwartung: zweimal eine Antwort ohne Fehler (Pod direkt und über den Service)
 kubectl cnpg psql pantheon-pg -n databases -- -d docmost -tAc "SELECT count(*) FROM information_schema.tables WHERE table_schema='public';"
@@ -855,6 +856,17 @@ kubectl logs -n docmost deploy/docmost -c offsite --tail=5 | grep -v 'host key'
 ```
 
 > **Signaturen:** `permission denied` auf `/app/data/storage` → UID/`fsGroup` falsch (Teil 0.2). `password authentication failed` → Reihenfolge der Variablen oder Secrets weichen ab. `ECONNREFUSED …:6379` → Redis-Service-Name. `runAsNonRoot … non-numeric user` → `runAsUser` fehlt. Jeweils anhalten, Befund nennen, Vorschlag machen.
+
+### Ergebnisprotokoll Block D
+
+| Prüfpunkt | Erwartung | Ist |
+|---|---|---|
+| Rollout Redis / Docmost | erfolgreich | ✅ 21.12.2026: beide ausgerollt, Pod `docmost` 2/2, 0 Neustarts; PVC `docmost-storage` Bound, 10 Gi |
+| Migrationen | ausgeführt, keine Fehler | ✅ 68× „executed successfully“, „Nest application successfully started“, lauscht auf 3000 |
+| `/api/health` direkt / über Service | ok | ✅ über den Service `database up`, `redis up`; direkt mit `127.0.0.1` ok. **Abweichung:** `localhost` → `Connection refused` (busybox nimmt `::1`, Docmost lauscht nur auf `0.0.0.0` IPv4) — Befehl korrigiert |
+| Schema | > 10 Tabellen | ✅ 57 |
+| Off-site-Erstlauf | beginnt / fertig | ✅ 09:56:10–09:56:13 UTC, `last-success` geschrieben, nächster Lauf 22.12.2026 00:47 UTC |
+| Route / Gateway | Accepted | ✅ `Accepted=True`, `ResolvedRefs=True`; `http` 7→8, `https` 8→9 |
 
 ---
 
@@ -1090,3 +1102,4 @@ Claude Code: `affine-database.yaml` und `affine-role.yaml` zuerst auf `ensure: a
 | 1.2 | 21.12.2026 | **Greenfield (Rico, Entscheidung 11):** kein Umzug aus AFFiNE. 0.6 nur noch Größen; G.2, G.3, G.5 entfallen; Torbedingung 2 in Block H durch Bestätigung von Rico und Partner ersetzt; Schlussarchiv H.1 bleibt |
 | 1.3 | 21.12.2026 | **Befunde Teil 0 (Rico bestätigt):** Extensions `unaccent` und `pg_trgm` in der `Database`-CR (B.1, Architekturentscheidung 1); Liveness-Probe auf `/api/health/live` statt `/api/health` (C.5); `DISABLE_LINK_PREVIEWS=true` (C.5); Voreinstellung der Suche heißt `database`, nicht `postgres` (Hintergrund); A.1 ohne Label `cnpg.io/reload` — keines der vier bestehenden Rollen-Secrets trägt es (Form von AFFiNE, wie in A.1 vorgesehen) |
 | 1.4 | 21.12.2026 | C.5: Secret-Volume `docmost-offsite` gleich mit `defaultMode: 0440` statt `0400` (im Rezept bereits als Ausweg genannt; OpenCloud-Sidecar läuft so). C.3: `seccompProfile` bei Redis auf Pod-Ebene statt am Container. `__DOCMOST_TAG__` = `0.98.2`, `__DOCMOST_UID__` = `1000`, `__RCLONE_TAG__` = `1.76.0` eingesetzt |
+| 1.5 | 21.12.2026 | D.2: Health-Prüfung aus dem Sidecar über `127.0.0.1` statt `localhost` (busybox löst `localhost` als `::1` auf, Docmost lauscht nur auf IPv4) |
