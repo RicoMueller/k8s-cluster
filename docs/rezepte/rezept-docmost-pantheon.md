@@ -24,7 +24,7 @@
 - **Block F** — Backup: Snapshots, Off-site-Erstlauf, Restore-Probe *(1 HALT)*
 - **Block G** — Greenfield-Start und Live-Test *(Rico und Partner, Claude Code prüft)*
 - **Block H** — Entscheidungstor und Abbau von AFFiNE *(Rico entscheidet)*
-- **Definition of Done** · **Bewusst zurückgestellt** · **Changelog**
+- **Definition of Done** · **Stolpersteine** · **Bewusst zurückgestellt** · **Changelog**
 
 ---
 
@@ -769,7 +769,7 @@ spec:
 
 `service.yaml`: Service `docmost`, Port 80 → `targetPort: 3000`, Selektor `app: docmost`.
 
-`httproute.yaml`: wie `apps/pantheon/affine/httproute.yaml`, Hostname `wiki.rm-it.org`, Backend `docmost:80`, `parentRefs` ohne `sectionName` (HTTP-Listener für den Tunnel, HTTPS-Listener fürs LAN).
+`httproute.yaml`: wie `apps/pantheon/affine/httproute.yaml`, Hostname `wiki.rm-it.org`, Backend `docmost:80`, `parentRefs` ohne `sectionName` (HTTP-Listener für den Tunnel, HTTPS-Listener fürs LAN). **Seit 1.6 mit zwei Regeln** (Stolperstein 1): Anfragen mit `Content-Type` (Header-Match `RegularExpression` `.+`) unverändert; Anfragen ohne `Content-Type` bekommen per `RequestHeaderModifier` `text/plain`.
 
 `kustomization.yaml`:
 
@@ -902,11 +902,11 @@ kubectl logs -n docmost deploy/docmost -c docmost --since=30m | grep -iE "mail|s
 
 | Prüfpunkt | Erwartung | Ist |
 |---|---|---|
-| Access vor Docmost | 302 auf Access | |
-| Setup gesperrt nach E.3 | zweiter Aufruf zeigt Login, kein Setup | |
-| Einladungsmail angekommen | ja, Absender `Pantheon Wiki <noreply@rm-it.org>` | |
-| Partner angemeldet | ja | |
-| Passwort-Reset per Mail (Partner) | Mail kommt an | |
+| Access vor Docmost | 302 auf Access | ✅ 21.12.2026: HTTP/2 302 auf `rm-it.cloudflareaccess.com`; AFFiNE unverändert 200 |
+| Setup gesperrt nach E.3 | zweiter Aufruf zeigt Login, kein Setup | ✅ `POST /api/auth/setup` → 403 „Workspace setup already completed.“; DB: 1 Workspace „Pantheon“, `email_domains` leer (`{}`), 1 Benutzer `owner` |
+| Einladungsmail angekommen | ja, Absender `Pantheon Wiki <noreply@rm-it.org>` | teilweise: Redis `bull:{email-queue}` 1 completed, 0 failed, Log ohne Fehler (SMTP angenommen); Eingang beim Partner offen; 1 offene Einladung |
+| Partner angemeldet | ja | offen: Einladung Rolle `member` am 21.12.2026 10:28 UTC verschickt, gültig bis 28.12.2026 10:28 UTC, noch nicht angenommen |
+| Passwort-Reset per Mail (Partner) | Mail kommt an | offen |
 
 ---
 
@@ -942,11 +942,11 @@ kubectl exec -n docmost deploy/docmost -c offsite -- env MODE=verify sh /script/
 
 | Prüfpunkt | Erwartung | Ist |
 |---|---|---|
-| LUN-Name | — | |
-| QNAP-Snapshot-Zeitplan | täglich, 14 Tage | |
-| Erstlauf / Nachtlauf | „Lauf fertig" | |
+| LUN-Name | — | ✅ 21.12.2026: `a2a2b4a4359a4e0ca7e8b0bf587cb605` (PV `pvc-a2a2b4a4-359a-4e0c-a7e8-b0bf587cb605`) |
+| QNAP-Snapshot-Zeitplan | täglich, 14 Tage | ✅ 21.12.2026 laut Rico eingerichtet (QNAP-Oberfläche, von Claude Code nicht prüfbar) |
+| Erstlauf / Nachtlauf | „Lauf fertig" | Erstlauf ✅ 21.12.2026 09:56 UTC (leer); Nachtlauf offen |
 | `last-success` bei Hetzner | vorhanden | |
-| Restore-Probe | `RESTORE_DATA_OK` | |
+| Restore-Probe | `RESTORE_DATA_OK` | offen (nach Nachtlauf 22.12.2026). Testseite „Backup-Probe“ angelegt: PNG 265 KB und Excalidraw-SVG 33 KB in DB und PVC (336 KB) — Upload über den Tunnel funktioniert |
 | Barman: DB `docmost` im nächsten Base-Backup | ja (`kubectl get backup -n databases` nach der Nacht) | |
 
 ## F.4 — Wiederherstellungs-Stufen (beschrieben)
@@ -1083,6 +1083,22 @@ Claude Code: `affine-database.yaml` und `affine-role.yaml` zuerst auf `ensure: a
 - [ ] AFFiNE-Inhalte übernommen oder archiviert; Schlussarchiv in OpenCloud
 - [ ] AFFiNE abgebaut (Repository, Cloudflare, Apps); Datenbank nach H.4 entfernt
 
+## Stolpersteine
+
+### Stolperstein 1 — Leere POSTs über den Tunnel: 415 bei Setup und Login (21.12.2026)
+
+**Symptom:** Über `https://wiki.rm-it.org` zeigt `/` „Something went wrong“ mit „Try again“, `/setup/register` bleibt weiß. HAR: `POST /api/workspace/public` → **415** `FST_ERR_CTP_INVALID_MEDIA_TYPE` (Antwort von Docmost). Docmost-Log ohne Fehler.
+
+**Ursache:** Safari schickt den leeren `POST` mit `Content-Length: 0` und ohne `Content-Type`. `cloudflared` (`protocol: http2`, 2026.12.2) reicht ihn an das Gateway als **`Transfer-Encoding: chunked` ohne Länge und ohne `Content-Type`** weiter (Hubble-L7-Flüsse am Gateway, `cf-ray` passend zur HAR). Fastify wertet das als Body ohne Typ → 415. Nachbau am Gateway: chunked/leer/ohne Typ → 415; `Content-Length: 0` ohne Typ → 404 (richtig). AFFiNE, OpenCloud, Paperless tolerieren das.
+
+**Lösung:** In der `HTTPRoute` bekommen Anfragen ohne `Content-Type` am Gateway `text/plain`; Anfragen mit `Content-Type` laufen unverändert (C.6, `d12143f`). Prüfung: chunked/leer/ohne Typ → 404, JSON leer chunked weiter 400 (Typ nicht überschrieben).
+
+**Irrweg:** Erste Regel (`214670b`) entfernte `application/octet-stream` — der Header kommt gar nicht an. Ursache war ein Nachbau mit `curl --data-binary ''`, das stillschweigend `x-www-form-urlencoded` setzt; für Nachbauten ohne Typ `-H 'Content-Type:'` verwenden.
+
+**Alternative (nicht umgesetzt):** eigene Ingress-Regel für `wiki.rm-it.org` in `cloudflared` mit `originRequest.disableChunkedEncoding: true`. Übernimmt die Länge nur aus dem `Content-Length`-Header (`proxy/proxy.go`) und startet die Tunnel-Pods aller Apps neu.
+
+**Diagnose ohne Browser-Werkzeuge:** `kubectl exec -n kube-system <cilium-pod> -c cilium-agent -- hubble observe --last 4000 --protocol http --http-path '/api/…' -o json` zeigt Header am Gateway (Ringpuffer, läuft schnell über).
+
 ## Bewusst zurückgestellt
 
 | Punkt | Risiko bis dahin |
@@ -1103,3 +1119,4 @@ Claude Code: `affine-database.yaml` und `affine-role.yaml` zuerst auf `ensure: a
 | 1.3 | 21.12.2026 | **Befunde Teil 0 (Rico bestätigt):** Extensions `unaccent` und `pg_trgm` in der `Database`-CR (B.1, Architekturentscheidung 1); Liveness-Probe auf `/api/health/live` statt `/api/health` (C.5); `DISABLE_LINK_PREVIEWS=true` (C.5); Voreinstellung der Suche heißt `database`, nicht `postgres` (Hintergrund); A.1 ohne Label `cnpg.io/reload` — keines der vier bestehenden Rollen-Secrets trägt es (Form von AFFiNE, wie in A.1 vorgesehen) |
 | 1.4 | 21.12.2026 | C.5: Secret-Volume `docmost-offsite` gleich mit `defaultMode: 0440` statt `0400` (im Rezept bereits als Ausweg genannt; OpenCloud-Sidecar läuft so). C.3: `seccompProfile` bei Redis auf Pod-Ebene statt am Container. `__DOCMOST_TAG__` = `0.98.2`, `__DOCMOST_UID__` = `1000`, `__RCLONE_TAG__` = `1.76.0` eingesetzt |
 | 1.5 | 21.12.2026 | D.2: Health-Prüfung aus dem Sidecar über `127.0.0.1` statt `localhost` (busybox löst `localhost` als `::1` auf, Docmost lauscht nur auf IPv4) |
+| 1.6 | 21.12.2026 | Stolperstein 1: leere POSTs kommen über `cloudflared` chunked ohne `Content-Type` an, Fastify antwortet 415. C.6: `HTTPRoute` mit zwei Regeln (`text/plain` für Anfragen ohne Typ). Erste Regel (`octet-stream` entfernen) war wirkungslos und ist ersetzt |
