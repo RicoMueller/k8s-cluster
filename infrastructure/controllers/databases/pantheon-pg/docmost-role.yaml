@@ -1,0 +1,13 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: DatabaseRole
+metadata:
+  name: docmost
+  namespace: databases
+spec:
+  cluster:
+    name: pantheon-pg
+  name: docmost
+  ensure: present
+  login: true
+  passwordSecret:
+    name: docmost-db-role

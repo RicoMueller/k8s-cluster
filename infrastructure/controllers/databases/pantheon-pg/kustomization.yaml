@@ -21,3 +21,6 @@ resources:
   - keycloak-db-role-secret.yaml
   - keycloak-role.yaml
   - keycloak-database.yaml
+  - docmost-db-role-secret.yaml
+  - docmost-role.yaml
+  - docmost-database.yaml

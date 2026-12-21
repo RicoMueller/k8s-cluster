@@ -1,0 +1,18 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: docmost
+  namespace: databases
+spec:
+  cluster:
+    name: pantheon-pg
+  name: docmost
+  owner: docmost
+  # Docmost-Migration 20250729T213756 legt unaccent und pg_trgm an (Teil 0.4).
+  # CNPG legt sie mit Superuser-Rechten an -> die Rolle docmost braucht kein
+  # CREATE-EXTENSION-Recht (Muster AFFiNE/vector). pgvector braucht Docmost nicht.
+  extensions:
+    - name: unaccent
+      ensure: present
+    - name: pg_trgm
+      ensure: present
