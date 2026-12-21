@@ -10,23 +10,21 @@ spec:
       namespace: default
   hostnames:
     - wiki.rm-it.org
+  # cloudflared (protocol http2) reicht leere POSTs (z. B. /api/workspace/public) als
+  # "Transfer-Encoding: chunked" ohne Content-Type weiter. Fastify (Docmost) wertet das als
+  # Body ohne Typ und antwortet 415 -> Setup und Login scheitern. Anfragen ohne Content-Type
+  # bekommen daher text/plain (leerer Body wird dann sauber geparst); Anfragen mit
+  # Content-Type gehen unverändert durch. Mehr Header-Matches = höhere Priorität.
+  # Rezept Docmost, Changelog 1.6 (Befund 21.12.2026, Hubble + Nachbau am Gateway).
   rules:
-    # Über Cloudflare/Tunnel kommen leere POSTs (z. B. /api/workspace/public) mit
-    # "Content-Type: application/octet-stream" an; Fastify (Docmost) kennt den Typ nicht
-    # und antwortet 415 -> Setup und Login scheitern. Header am Gateway entfernen
-    # (Rezept Docmost, Changelog 1.6; Befund 21.12.2026).
     - matches:
         - path:
             type: PathPrefix
             value: /
           headers:
-            - type: Exact
+            - type: RegularExpression
               name: Content-Type
-              value: application/octet-stream
-      filters:
-        - type: RequestHeaderModifier
-          requestHeaderModifier:
-            remove: ["Content-Type"]
+              value: ".+"
       backendRefs:
         - name: docmost
           port: 80
@@ -34,6 +32,12 @@ spec:
         - path:
             type: PathPrefix
             value: /
+      filters:
+        - type: RequestHeaderModifier
+          requestHeaderModifier:
+            set:
+              - name: Content-Type
+                value: text/plain
       backendRefs:
         - name: docmost
           port: 80
