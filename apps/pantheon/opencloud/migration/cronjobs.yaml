@@ -27,7 +27,7 @@ spec:
           containers:
             - name: rclone
               # renovate: datasource=docker depName=docker.io/rclone/rclone
-              image: docker.io/rclone/rclone:1.76.0
+              image: docker.io/rclone/rclone:1.76.1
               imagePullPolicy: IfNotPresent
               command: ["/bin/sh", "/script/migrate.sh"]
               env:
@@ -89,7 +89,7 @@ spec:
           containers:
             - name: rclone
               # renovate: datasource=docker depName=docker.io/rclone/rclone
-              image: docker.io/rclone/rclone:1.76.0
+              image: docker.io/rclone/rclone:1.76.1
               imagePullPolicy: IfNotPresent
               command: ["/bin/sh", "/script/migrate.sh"]
               env:
@@ -151,7 +151,7 @@ spec:
           containers:
             - name: rclone
               # renovate: datasource=docker depName=docker.io/rclone/rclone
-              image: docker.io/rclone/rclone:1.76.0
+              image: docker.io/rclone/rclone:1.76.1
               imagePullPolicy: IfNotPresent
               command: ["/bin/sh", "/script/migrate.sh"]
               env:
@@ -213,7 +213,7 @@ spec:
           containers:
             - name: rclone
               # renovate: datasource=docker depName=docker.io/rclone/rclone
-              image: docker.io/rclone/rclone:1.76.0
+              image: docker.io/rclone/rclone:1.76.1
               imagePullPolicy: IfNotPresent
               command: ["/bin/sh", "/script/migrate.sh"]
               env:
@@ -282,7 +282,7 @@ spec:
           containers:
             - name: rclone
               # renovate: datasource=docker depName=docker.io/rclone/rclone
-              image: docker.io/rclone/rclone:1.76.0
+              image: docker.io/rclone/rclone:1.76.1
               imagePullPolicy: IfNotPresent
               command: ["/bin/sh", "/script/migrate.sh"]
               env:
@@ -345,7 +345,7 @@ spec:
           containers:
             - name: rclone
               # renovate: datasource=docker depName=docker.io/rclone/rclone
-              image: docker.io/rclone/rclone:1.76.0
+              image: docker.io/rclone/rclone:1.76.1
               imagePullPolicy: IfNotPresent
               command: ["/bin/sh", "/script/migrate.sh"]
               env:
@@ -409,7 +409,7 @@ spec:
           containers:
             - name: rclone
               # renovate: datasource=docker depName=docker.io/rclone/rclone
-              image: docker.io/rclone/rclone:1.76.0
+              image: docker.io/rclone/rclone:1.76.1
               imagePullPolicy: IfNotPresent
               command: ["/bin/sh", "/script/migrate.sh"]
               env:
@@ -483,7 +483,7 @@ spec:
           containers:
             - name: rclone
               # renovate: datasource=docker depName=docker.io/rclone/rclone
-              image: docker.io/rclone/rclone:1.76.0
+              image: docker.io/rclone/rclone:1.76.1
               imagePullPolicy: IfNotPresent
               command: ["/bin/sh", "/script/migrate.sh"]
               env:

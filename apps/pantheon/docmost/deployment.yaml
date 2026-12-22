@@ -103,7 +103,7 @@ spec:
         # zweiten Pod ein, daher Sidecar. Lauf dauert Minuten; ein Tag-Bump ist unkritisch.
         - name: offsite
           # renovate: datasource=docker depName=docker.io/rclone/rclone
-          image: docker.io/rclone/rclone:1.76.0
+          image: docker.io/rclone/rclone:1.76.1
           imagePullPolicy: IfNotPresent
           command: ["/bin/sh", "/script/loop.sh"]
           env:
