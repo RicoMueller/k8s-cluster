@@ -215,7 +215,7 @@ spec:
         # braucht Renovate für diese Datei eine Freigabe im Dependency Dashboard.
         - name: offsite
           # renovate: datasource=docker depName=docker.io/rclone/rclone
-          image: docker.io/rclone/rclone:1.76.0
+          image: docker.io/rclone/rclone:1.76.1
           imagePullPolicy: IfNotPresent
           command: ["/bin/sh", "/script/loop.sh"]
           env:
