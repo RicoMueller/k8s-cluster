@@ -4,7 +4,7 @@
 >
 > Das Rezept ist in **Blöcke** geschnitten, die Claude Code jeweils in einem Stück abarbeitet. Unterbrechungen gibt es nur an den markierten **⏸ HALT**-Punkten — dort, wo Rico eingreifen muss (Secrets, Weboberflächen, `cloudflared`, Geräte, unumkehrbare Entscheidungen). Ablageort im Repo: `docs/rezepte/rezept-opencloud-pantheon.md`.
 
-*Rezeptversion: 1.9 — 17.12.2026 · Cluster: Pantheon · Zielversion: OpenCloud 9.1.x (Production-Linie; bis 18.11.2026 7.2.x)*
+*Rezeptversion: 1.10 — 22.12.2026 · Cluster: Pantheon · Zielversion: OpenCloud 9.1.x (Production-Linie; bis 18.11.2026 7.2.x)*
 
 > **Status:** Nicht live verifiziert. Version 1.2 enthält die Ergebnisse und Entscheidungen aus Teil 0 (16.11.2026, Details in `apps/pantheon/opencloud/UPSTREAM.md`). Version 1.1 ist gegen den Repository-Stand vom 16.11.2026 abgeglichen (Commit `1a72f8c`): Gateway nur mit HTTP-Listener `http`, cert-manager über `infrastructure-cert-manager`, Tunnel `pantheon-apps` mit Catch-all auf `cilium-gateway-pantheon-gateway:80`, `.sops.yaml` verschlüsselt `data`/`stringData` in jeder `*.yaml`, IONOS-SMTP für AFFiNE live seit 13.11.2026 (SPF, DKIM `s1-ionos`, DMARC `p=none`). Faktenbasis OpenCloud: Dokumentation 7.2 (Keycloak-, External-IdP-, PosixFS-, Notifications-, App-Token-, Link-Passwort-Seiten), README von `opencloud-eu/opencloud-compose`, Releases `opencloud-eu/opencloud` (7.2.3 vom 06.08.2026), rclone-WebDAV-Doku. Was sich nur aus den Compose-Dateien selbst ergibt (Images, Realm-Datei, LDAP-Seed, CSP), gleicht Claude Code in **Teil 0** gegen das Upstream-Repo ab und trägt es ein. Nach jedem Block die Erwartungswerte mit den echten Ausgaben abgleichen (Ergebnisprotokoll am Blockende).
 
@@ -2620,7 +2620,7 @@ Claude Code nennt Rico im HALT die zwei LUN-Namen.
 
 **`offsite.sh`, Modus `backup`:**
 - `rclone sync /data offsite:data --links`: `--links` sichert die symbolischen Links in `storage/metadata` (Spaces, Freigaben) als `.rclonelink`-Dateien; ohne die Option überspringt rclone sie.
-- **Ausschlüsse** (H.1): `/thumbnails/**`, `/storage/users/uploads/**`, `/nats/**` (ändert sich im Sekundentakt, baut eine neue Instanz selbst auf), `/search/**` (Suchindex, H.5), `/storage/users/users/*/.Trash/**` und `/storage/users/users/*/.oc-tmp/**` (Papierkorb und laufende Uploads; decken OpenCloud und die QNAP-Snapshots ab). Ohne sie endete jeder Lauf mit Fehlern — und `rclone sync` löscht nach Fehlern am Ziel nichts.
+- **Ausschlüsse** (H.1): `/thumbnails/**`, `/storage/users/uploads/**`, `/nats/**` (ändert sich im Sekundentakt, baut eine neue Instanz selbst auf), `/search/**` (Suchindex, H.5), `/storage/users/users/*/.Trash/**` und `/storage/users/users/*/.oc-tmp/**`, seit 22.12.2026 ebenso `/storage/users/projects/*/.Trash/**` und `/storage/users/projects/*/.oc-tmp/**` für Projekt-Spaces (Papierkorb und laufende Uploads; decken OpenCloud und die QNAP-Snapshots ab). Ohne sie endete jeder Lauf mit Fehlern — und `rclone sync` löscht nach Fehlern am Ziel nichts.
 - `--backup-dir offsite:archive/<Tag>/data`, `--transfers 4 --checkers 4` (die Storage Box erlaubt 10 Verbindungen), `--bwlimit "07:00,4M 22:30,off"` (UTC; tagsüber 4 MiB/s).
 - `rclone sync /config offsite:config` (ohne `lost+found`).
 - **Archiv nach dem Namen des Tagesordners aufräumen** (älter als 30 Tage → `rclone purge`), nicht mit `--min-age` (Stolperstein 42).
@@ -3052,6 +3052,8 @@ Reihenfolge = empfohlene Priorität, jeweils mit dem Risiko bis dahin.
 ---
 
 ## Rezept-Changelog
+
+**1.10 (22.12.2026)** — Off-site-Backup: Papierkorb und laufende Uploads auch in Projekt-Spaces (`storage/users/projects/*`) ausgeschlossen; anlässlich des ersten Projekt-Spaces.
 
 **1.9 (17.12.2026)** — Obsidian geklärt: aktive Vaults liegen in iCloud, keine Umstellung nötig (Teil 0 und Ergebnisprotokoll I ergänzt).
 
