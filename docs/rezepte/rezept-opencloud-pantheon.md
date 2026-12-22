@@ -4,7 +4,7 @@
 >
 > Das Rezept ist in **Blöcke** geschnitten, die Claude Code jeweils in einem Stück abarbeitet. Unterbrechungen gibt es nur an den markierten **⏸ HALT**-Punkten — dort, wo Rico eingreifen muss (Secrets, Weboberflächen, `cloudflared`, Geräte, unumkehrbare Entscheidungen). Ablageort im Repo: `docs/rezepte/rezept-opencloud-pantheon.md`.
 
-*Rezeptversion: 1.10 — 22.12.2026 · Cluster: Pantheon · Zielversion: OpenCloud 9.1.x (Production-Linie; bis 18.11.2026 7.2.x)*
+*Rezeptversion: 1.11 — 22.12.2026 · Cluster: Pantheon · Zielversion: OpenCloud 9.1.x (Production-Linie; bis 18.11.2026 7.2.x)*
 
 > **Status:** Nicht live verifiziert. Version 1.2 enthält die Ergebnisse und Entscheidungen aus Teil 0 (16.11.2026, Details in `apps/pantheon/opencloud/UPSTREAM.md`). Version 1.1 ist gegen den Repository-Stand vom 16.11.2026 abgeglichen (Commit `1a72f8c`): Gateway nur mit HTTP-Listener `http`, cert-manager über `infrastructure-cert-manager`, Tunnel `pantheon-apps` mit Catch-all auf `cilium-gateway-pantheon-gateway:80`, `.sops.yaml` verschlüsselt `data`/`stringData` in jeder `*.yaml`, IONOS-SMTP für AFFiNE live seit 13.11.2026 (SPF, DKIM `s1-ionos`, DMARC `p=none`). Faktenbasis OpenCloud: Dokumentation 7.2 (Keycloak-, External-IdP-, PosixFS-, Notifications-, App-Token-, Link-Passwort-Seiten), README von `opencloud-eu/opencloud-compose`, Releases `opencloud-eu/opencloud` (7.2.3 vom 06.08.2026), rclone-WebDAV-Doku. Was sich nur aus den Compose-Dateien selbst ergibt (Images, Realm-Datei, LDAP-Seed, CSP), gleicht Claude Code in **Teil 0** gegen das Upstream-Repo ab und trägt es ein. Nach jedem Block die Erwartungswerte mit den echten Ausgaben abgleichen (Ergebnisprotokoll am Blockende).
 
@@ -3000,6 +3000,22 @@ Die Upgrade-Guides verlangen bei Linienwechseln `opencloud init --diff` (Beispie
 
 > **⚠️ Stolperstein 19 — TUS-Abschluss bei großen Dateien.** Für OpenCloud 7.0 mit PosixFS wurde gemeldet, dass sehr große TUS-Uploads beim Abschluss hängen bleiben, während einfaches PUT funktioniert. Die Migration nutzt PUT; Clients nutzen TUS. Der Großdatei-Test in D.9/E.4 deckt das ab — nach Minor-Upgrades wiederholen.
 
+
+## L.5 — Projekt-Space anlegen und teilen *(Rico, ~10 Min, seit 1.11)*
+
+Für eine gemeinsame Ablage mit eigenem Kontingent, die nicht im persönlichen Bereich liegt (z. B. mit einem Geschäftspartner). Vorteil gegenüber einem freigegebenen Ordner: eigene Mitglieder und Rechte, eigener Papierkorb, eigenes Kontingent.
+
+1. **Space anlegen:** `https://cloud.rm-it.org` → *Spaces* → **+ Neu** → Name → *Erstellen*.
+2. **Kontingent:** App-Menü → *Administration* → *Spaces* → ⋯ am Space → **Kontingent ändern** → Wert → speichern. Kontrolle in derselben Liste: Gesamtgröße und Verwalter.
+3. **Konto für Externe:** wie I.4, Schritt 1 (Keycloak, Rolle über `default-roles-opencloud` = *User Light*, Einladungsmail); die Person meldet sich einmal an (Stolperstein 27). Kontrolle: *Administration → Personen*, Rolle *User Light*.
+4. **Mitglied aufnehmen:** Space öffnen → Mitglieder-Symbol bzw. ⓘ → *Mitglieder* → Person suchen → **Kann bearbeiten** (hochladen, umbenennen, löschen). *Kann verwalten* nur, wenn die Person selbst Mitglieder aufnehmen soll.
+5. **Probe:** Die Person sieht den Space unter *Spaces* und lädt eine Testdatei hoch; Claude Code prüft die Datei unter `storage/users/projects/SPACE-ID/` auf dem Daten-PVC.
+
+**Hinweise (geprüft am 22.12.2026 mit 9.1.2):**
+- Gäste (*User Light*) dürfen Mitglied eines Spaces sein; eigenen Speicher bekommen sie dadurch nicht.
+- Gelöschtes landet im Papierkorb **des Spaces** (`storage/users/projects/SPACE-ID/.Trash`), nicht bei Rico. Wer dort wiederherstellen darf, ist noch nicht geprüft.
+- Das Off-site-Backup sichert Projekt-Spaces ohne weiteres Zutun mit; Papierkorb und laufende Uploads sind ausgeschlossen (H.3, seit 1.10).
+- Kontingent und Belegung: *Administration → Spaces*. Vor dem Anlegen großer Spaces den freien Platz auf `opencloud-data` prüfen lassen.
 ---
 
 ## Definition of Done
@@ -3052,6 +3068,8 @@ Reihenfolge = empfohlene Priorität, jeweils mit dem Risiko bis dahin.
 ---
 
 ## Rezept-Changelog
+
+**1.11 (22.12.2026)** — **Neu L.5:** Projekt-Space anlegen, Kontingent setzen, Gast als Mitglied aufnehmen; geprüft mit dem ersten Projekt-Space (Gast als Mitglied möglich, Papierkorb im Space).
 
 **1.10 (22.12.2026)** — Off-site-Backup: Papierkorb und laufende Uploads auch in Projekt-Spaces (`storage/users/projects/*`) ausgeschlossen; anlässlich des ersten Projekt-Spaces.
 
