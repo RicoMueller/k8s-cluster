@@ -4,7 +4,7 @@
 >
 > Das Rezept ist in **Blöcke** geschnitten, die Claude Code jeweils in einem Stück abarbeitet. Unterbrechungen gibt es nur an den markierten **⏸ HALT**-Punkten — dort, wo Rico eingreifen muss (Secrets, Weboberflächen, `cloudflared`, Geräte, unumkehrbare Entscheidungen). Ablageort im Repo: `docs/rezepte/rezept-opencloud-pantheon.md`.
 
-*Rezeptversion: 1.11 — 22.12.2026 · Cluster: Pantheon · Zielversion: OpenCloud 9.1.x (Production-Linie; bis 18.11.2026 7.2.x)*
+*Rezeptversion: 1.12 — 23.12.2026 · Cluster: Pantheon · Zielversion: OpenCloud 9.1.x (Production-Linie; bis 18.11.2026 7.2.x)*
 
 > **Status:** Nicht live verifiziert. Version 1.2 enthält die Ergebnisse und Entscheidungen aus Teil 0 (16.11.2026, Details in `apps/pantheon/opencloud/UPSTREAM.md`). Version 1.1 ist gegen den Repository-Stand vom 16.11.2026 abgeglichen (Commit `1a72f8c`): Gateway nur mit HTTP-Listener `http`, cert-manager über `infrastructure-cert-manager`, Tunnel `pantheon-apps` mit Catch-all auf `cilium-gateway-pantheon-gateway:80`, `.sops.yaml` verschlüsselt `data`/`stringData` in jeder `*.yaml`, IONOS-SMTP für AFFiNE live seit 13.11.2026 (SPF, DKIM `s1-ionos`, DMARC `p=none`). Faktenbasis OpenCloud: Dokumentation 7.2 (Keycloak-, External-IdP-, PosixFS-, Notifications-, App-Token-, Link-Passwort-Seiten), README von `opencloud-eu/opencloud-compose`, Releases `opencloud-eu/opencloud` (7.2.3 vom 06.08.2026), rclone-WebDAV-Doku. Was sich nur aus den Compose-Dateien selbst ergibt (Images, Realm-Datei, LDAP-Seed, CSP), gleicht Claude Code in **Teil 0** gegen das Upstream-Repo ab und trägt es ein. Nach jedem Block die Erwartungswerte mit den echten Ausgaben abgleichen (Ergebnisprotokoll am Blockende).
 
@@ -2826,11 +2826,12 @@ bekommt einen eigenen Zugang.
 |---|---|---|
 | Schlusskopie übertragen | wenige/0 Dateien | ✅ 08.12.2026: `mig-copy-final` Complete nach 15 Min, 215,554 KiB übertragen, 0 Fehler |
 | Schluss-Check fehlt / abweichend | 0 / 0 | ✅ 08.12.2026: `mig-check-final` Complete nach 3 h 9 min; gleich 95 348, fehlt 0, abweichend 0, Fehler 0 |
-| Desktop, Telefon umgestellt | ok | |
+| Desktop, Telefon umgestellt | ok | ✅ Desktop 09.12.2026: kein Ordner synchronisiert (Variante 2), Wurzel leer · Telefon: OpenCloud-App angemeldet, automatische Foto-Übertragung bewusst nicht genutzt (Rico, 21.12.2026) |
 | Apps mit Dropbox-Sync umgestellt | Liste aus Teil 0 abgearbeitet | SafeInCloud ✅ 14.12.2026: Mac und iPhone (neue App „Safe“) über WebDAV, beide Richtungen am Zeitstempel von `SafeInCloud.db` geprüft, Autofill umgestellt · Obsidian nicht betroffen (17.12.2026: Vaults in iCloud, kein Sync, keine Plugins) |
 | Freigaben neu angelegt | Liste | |
 | Bandordner umgezogen (I.3a): Nachlauf fehlt / abweichend, Freigabe an Gruppe `band` | 0 / 0, ok | |
 | Erster Gast: Einladungsmail, Passwort selbst gesetzt, Freigabe-Mail | ok | |
+| Testreste (I.3 Schritt 7) | `testgast` deaktiviert, `_test-freigabe` entfernt | ✅ 23.12.2026: `testgast` in Keycloak *Disabled*; `_test-freigabe` gab es nicht mehr (mit der Neuinstallation am 18.11. entfallen), spätere Testdateien seit 07.12. im Papierkorb |
 
 ---
 
@@ -3068,6 +3069,8 @@ Reihenfolge = empfohlene Priorität, jeweils mit dem Risiko bis dahin.
 ---
 
 ## Rezept-Changelog
+
+**1.12 (23.12.2026)** — Ergebnisprotokoll I: Desktop und Telefon (ohne Foto-Übertragung) sowie Testreste (Schritt 7) eingetragen.
 
 **1.11 (22.12.2026)** — **Neu L.5:** Projekt-Space anlegen, Kontingent setzen, Gast als Mitglied aufnehmen; geprüft mit dem ersten Projekt-Space (Gast als Mitglied möglich, Papierkorb im Space).
 
