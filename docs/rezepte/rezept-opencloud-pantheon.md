@@ -4,7 +4,7 @@
 >
 > Das Rezept ist in **Blöcke** geschnitten, die Claude Code jeweils in einem Stück abarbeitet. Unterbrechungen gibt es nur an den markierten **⏸ HALT**-Punkten — dort, wo Rico eingreifen muss (Secrets, Weboberflächen, `cloudflared`, Geräte, unumkehrbare Entscheidungen). Ablageort im Repo: `docs/rezepte/rezept-opencloud-pantheon.md`.
 
-*Rezeptversion: 1.12 — 23.12.2026 · Cluster: Pantheon · Zielversion: OpenCloud 9.1.x (Production-Linie; bis 18.11.2026 7.2.x)*
+*Rezeptversion: 1.13 — 23.12.2026 · Cluster: Pantheon · Zielversion: OpenCloud 9.1.x (Production-Linie; bis 18.11.2026 7.2.x)*
 
 > **Status:** Nicht live verifiziert. Version 1.2 enthält die Ergebnisse und Entscheidungen aus Teil 0 (16.11.2026, Details in `apps/pantheon/opencloud/UPSTREAM.md`). Version 1.1 ist gegen den Repository-Stand vom 16.11.2026 abgeglichen (Commit `1a72f8c`): Gateway nur mit HTTP-Listener `http`, cert-manager über `infrastructure-cert-manager`, Tunnel `pantheon-apps` mit Catch-all auf `cilium-gateway-pantheon-gateway:80`, `.sops.yaml` verschlüsselt `data`/`stringData` in jeder `*.yaml`, IONOS-SMTP für AFFiNE live seit 13.11.2026 (SPF, DKIM `s1-ionos`, DMARC `p=none`). Faktenbasis OpenCloud: Dokumentation 7.2 (Keycloak-, External-IdP-, PosixFS-, Notifications-, App-Token-, Link-Passwort-Seiten), README von `opencloud-eu/opencloud-compose`, Releases `opencloud-eu/opencloud` (7.2.3 vom 06.08.2026), rclone-WebDAV-Doku. Was sich nur aus den Compose-Dateien selbst ergibt (Images, Realm-Datei, LDAP-Seed, CSP), gleicht Claude Code in **Teil 0** gegen das Upstream-Repo ab und trägt es ein. Nach jedem Block die Erwartungswerte mit den echten Ausgaben abgleichen (Ergebnisprotokoll am Blockende).
 
@@ -2736,8 +2736,10 @@ kubectl logs -n opencloud job/mig-check-final | sed -n '/== Zusammenfassung ==/,
 
 **Ausgangslage (09.12.2026):** Die Band arbeitet in einem Ordner auf der QNAP, geteilt über die QNAP-Cloud. Ein HBS-3-Auftrag *Two-way Sync* gleicht ihn täglich mit einem Dropbox-Ordner ab; über diesen Weg ist der Bandordner mit der Migration in OpenCloud angekommen. Weil der Auftrag weiterläuft, kommen Änderungen der Band seit dem Einfrieren (I.1) zwar in Dropbox an, aber nicht mehr in OpenCloud. Ziel: Die OpenCloud-Freigabe löst die QNAP-Freigabe ab; der Bandordner in OpenCloud ist danach der Arbeitsordner.
 
-1. **Konten vorbereiten (Rico):** Gastkonten nach I.4, Schritt 1; jede Person meldet sich einmal an (Stolperstein 27). Gruppe `band` anlegen, Gäste aufnehmen. **Noch nichts freigeben.**
-2. **Stichtag** mit der Band absprechen: ab dann wird nicht mehr auf der QNAP gearbeitet.
+> **Seit 1.13: Freigabe an die Gruppe, Konten nicht abwarten.** Geteilt wird mit der Gruppe `band`, nicht mit einzelnen Personen. Wer später in die Gruppe kommt, sieht die Ordner automatisch. Darum muss niemand außer einem ersten Mitglied vor dem Einfrieren ein Konto haben.
+
+1. **Gruppe vorbereiten (Rico):** Gruppe `band` anlegen und mindestens ein Gastkonto nach I.4, Schritt 1 aufnehmen (die Person hat sich einmal angemeldet, Stolperstein 27). Weitere Konten können später folgen. **Noch nichts freigeben.**
+2. **Stichtag** festlegen: ab dann wird nicht mehr auf der QNAP gearbeitet. Eine Rückmeldung der ganzen Band ist dafür nicht nötig.
 3. **Am Stichtag (Rico):**
    1. QNAP-Freigabe des Bandordners auf *nur lesen* setzen.
    2. *HBS 3 → Synchronisieren →* Auftrag des Bandordners → **Jetzt synchronisieren**, Ergebnis *Erfolgreich* abwarten.
@@ -2745,7 +2747,8 @@ kubectl logs -n opencloud job/mig-check-final | sed -n '/== Zusammenfassung ==/,
    4. Fortsetzungssatz: „Bandordner eingefroren, Nachlauf starten."
 4. **Nachlauf (Claude Code):** wie I.2 mit `mig-copy-nachlauf` und `mig-check-nachlauf`. Erwartung: fehlt 0, abweichend 0. `copy` übernimmt **keine Löschungen und Umbenennungen** der Band seit der Migration; solche Reste in OpenCloud räumt Rico oder die Band von Hand auf.
 5. **Freigeben (Rico):** Bandordner in OpenCloud mit der Gruppe `band` teilen (I.4, Schritt 2), dazu den zweiten Bandordner, der nur in Dropbox lag (kein HBS-Auftrag, mit I.2 schon vollständig in OpenCloud). Anleitung aus I.4, Schritt 3, verschicken.
-6. Die QNAP-Freigabe bleibt bis Block J lesbar als Rückfall; entfernt wird sie in Block J.
+6. **Spätere Mitglieder (Rico):** Konto nach I.4, Schritt 1, nach der ersten Anmeldung in die Gruppe `band` aufnehmen. Eine eigene Freigabe ist nicht nötig. Bis dahin können diese Mitglieder auf der QNAP nur lesen. Muss jemand in der Zwischenzeit etwas hochladen, hilft ein öffentlicher Link mit Passwort und Ablaufdatum (I.4, Tabelle „Welcher Weg wann?“).
+7. Die QNAP-Freigabe bleibt bis Block J lesbar als Rückfall; entfernt wird sie in Block J.
 
 ## I.4 — Gäste: Konto anlegen, teilen, Anleitung weiterschicken *(Rico, je Gast ~5 Min)*
 
@@ -2828,7 +2831,7 @@ bekommt einen eigenen Zugang.
 | Schluss-Check fehlt / abweichend | 0 / 0 | ✅ 08.12.2026: `mig-check-final` Complete nach 3 h 9 min; gleich 95 348, fehlt 0, abweichend 0, Fehler 0 |
 | Desktop, Telefon umgestellt | ok | ✅ Desktop 09.12.2026: kein Ordner synchronisiert (Variante 2), Wurzel leer · Telefon: OpenCloud-App angemeldet, automatische Foto-Übertragung bewusst nicht genutzt (Rico, 21.12.2026) |
 | Apps mit Dropbox-Sync umgestellt | Liste aus Teil 0 abgearbeitet | SafeInCloud ✅ 14.12.2026: Mac und iPhone (neue App „Safe“) über WebDAV, beide Richtungen am Zeitstempel von `SafeInCloud.db` geprüft, Autofill umgestellt · Obsidian nicht betroffen (17.12.2026: Vaults in iCloud, kein Sync, keine Plugins) |
-| Freigaben neu angelegt | Liste | |
+| Freigaben neu angelegt | Liste | ✅ 23.12.2026: Außer der Band gab es keine Dropbox-Links (Rico); die Band hat bisher die QNAP-Freigabe genutzt, Dropbox-Links nur für Downloads von Externen. Neu anzulegen sind nur die Freigaben aus I.3a. |
 | Bandordner umgezogen (I.3a): Nachlauf fehlt / abweichend, Freigabe an Gruppe `band` | 0 / 0, ok | |
 | Erster Gast: Einladungsmail, Passwort selbst gesetzt, Freigabe-Mail | ok | |
 | Testreste (I.3 Schritt 7) | `testgast` deaktiviert, `_test-freigabe` entfernt | ✅ 23.12.2026: `testgast` in Keycloak *Disabled*; `_test-freigabe` gab es nicht mehr (mit der Neuinstallation am 18.11. entfallen), spätere Testdateien seit 07.12. im Papierkorb |
@@ -3069,6 +3072,8 @@ Reihenfolge = empfohlene Priorität, jeweils mit dem Risiko bis dahin.
 ---
 
 ## Rezept-Changelog
+
+**1.13 (23.12.2026)** — I.3a: Freigabe an die Gruppe `band` direkt nach dem Nachlauf, ohne auf alle Bandkonten zu warten; spätere Mitglieder nur über die Gruppe (neuer Schritt 6). Ergebnisprotokoll I: außer der Band keine Dropbox-Links.
 
 **1.12 (23.12.2026)** — Ergebnisprotokoll I: Desktop und Telefon (ohne Foto-Übertragung) sowie Testreste (Schritt 7) eingetragen.
 
