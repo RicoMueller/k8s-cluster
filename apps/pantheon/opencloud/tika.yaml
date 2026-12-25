@@ -1,0 +1,67 @@
+# Apache Tika für die Volltextsuche (Rezept OpenCloud Block K, Upstream search/tika.yml).
+# Upstream nutzt apache/tika:latest (schlanke Variante ohne -full); gepinnt auf denselben Stand.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tika
+  namespace: opencloud
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: tika
+  template:
+    metadata:
+      labels:
+        app: tika
+    spec:
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 35002                 # USER 35002:35002 im Image (tika-docker, minimal/Dockerfile)
+        runAsGroup: 35002
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: tika
+          # renovate: datasource=docker depName=docker.io/apache/tika
+          image: docker.io/apache/tika:4.3.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 9998
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          startupProbe:
+            httpGet:
+              path: /tika
+              port: http
+            periodSeconds: 5
+            failureThreshold: 24
+          readinessProbe:
+            httpGet:
+              path: /tika
+              port: http
+            periodSeconds: 30
+          resources:
+            requests:
+              memory: 512Mi
+              cpu: 250m
+            limits:
+              memory: 2Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: tika
+  namespace: opencloud
+spec:
+  selector:
+    app: tika
+  ports:
+    - name: http
+      port: 9998
+      targetPort: 9998

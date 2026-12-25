@@ -146,6 +146,13 @@ spec:
               value: "false"             # Default, explizit (Stolperstein 1)
             - name: OC_SHARING_PUBLIC_SHARE_MUST_HAVE_PASSWORD
               value: "true"              # Default, explizit: öffentliche Links nur mit Passwort
+            # --- Volltextsuche über Tika (Block K, wie Upstream search/tika.yml) ---
+            - name: SEARCH_EXTRACTOR_TYPE
+              value: tika
+            - name: SEARCH_EXTRACTOR_TIKA_TIKA_URL
+              value: http://tika:9998
+            - name: FRONTEND_FULL_TEXT_SEARCH_ENABLED
+              value: "true"
             # --- Mail-Benachrichtigungen über IONOS (Architekturentscheidung 8) ---
             # Zusatzdienste: notifications (Mails), collaboration (WOPI), auth-app (App-Tokens für die
             # rclone-Migration, Block F; PROXY_ENABLE_APP_AUTH allein reicht nicht). Variablenname aus Teil 0.4 b.

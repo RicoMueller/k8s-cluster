@@ -10,6 +10,7 @@ resources:
   - opencloud/deployment.yaml
   - opencloud/service.yaml
   - collabora.yaml
+  - tika.yaml
   - httproutes.yaml
   - migration/opencloud-migration-secret.yaml
   - migration/seed-nfs.yaml
