@@ -4,7 +4,7 @@
 >
 > Das Rezept ist in **Blöcke** geschnitten, die Claude Code jeweils in einem Stück abarbeitet. Unterbrechungen gibt es nur an den markierten **⏸ HALT**-Punkten — dort, wo Rico eingreifen muss (Secrets, Weboberflächen, `cloudflared`, Geräte, unumkehrbare Entscheidungen). Ablageort im Repo: `docs/rezepte/rezept-opencloud-pantheon.md`.
 
-*Rezeptversion: 1.13 — 23.12.2026 · Cluster: Pantheon · Zielversion: OpenCloud 9.1.x (Production-Linie; bis 18.11.2026 7.2.x)*
+*Rezeptversion: 1.14 — 25.12.2026 · Cluster: Pantheon · Zielversion: OpenCloud 9.1.x (Production-Linie; bis 18.11.2026 7.2.x)*
 
 > **Status:** Nicht live verifiziert. Version 1.2 enthält die Ergebnisse und Entscheidungen aus Teil 0 (16.11.2026, Details in `apps/pantheon/opencloud/UPSTREAM.md`). Version 1.1 ist gegen den Repository-Stand vom 16.11.2026 abgeglichen (Commit `1a72f8c`): Gateway nur mit HTTP-Listener `http`, cert-manager über `infrastructure-cert-manager`, Tunnel `pantheon-apps` mit Catch-all auf `cilium-gateway-pantheon-gateway:80`, `.sops.yaml` verschlüsselt `data`/`stringData` in jeder `*.yaml`, IONOS-SMTP für AFFiNE live seit 13.11.2026 (SPF, DKIM `s1-ionos`, DMARC `p=none`). Faktenbasis OpenCloud: Dokumentation 7.2 (Keycloak-, External-IdP-, PosixFS-, Notifications-, App-Token-, Link-Passwort-Seiten), README von `opencloud-eu/opencloud-compose`, Releases `opencloud-eu/opencloud` (7.2.3 vom 06.08.2026), rclone-WebDAV-Doku. Was sich nur aus den Compose-Dateien selbst ergibt (Images, Realm-Datei, LDAP-Seed, CSP), gleicht Claude Code in **Teil 0** gegen das Upstream-Repo ab und trägt es ein. Nach jedem Block die Erwartungswerte mit den echten Ausgaben abgleichen (Ergebnisprotokoll am Blockende).
 
@@ -114,7 +114,7 @@ Claude Code trägt die Ist-Werte direkt in die Rezeptdatei ein und committet sie
 | F ✅ 23.11.2026 | Dropbox-Zugang, Testkopie, Vorbefüllung aus PrivateCloud (F.4a), Vollkopie | ~20 Min | ~30 Min + Laufzeit (Tage) | 1 | Kopie läuft im Hintergrund |
 | G ✅ 30.11.2026 (⏸ 24.–29.11.2026 wegen gekippter Bits, G.4b) | Delta-Lauf, Hash-Prüfung, Reparatur, Bericht | — | ~30 Min + Prüfläufe (Stunden) | 0 | — |
 | H ✅ 03.12.2026 | Off-site-Ziel, QNAP-Snapshots, Backup als Sidecar, Restore-Probe | ~20 Min | ~40 Min + Erstlauf (Tage) | 1 | Backup aktiv |
-| I | Dropbox einfrieren, Schlusskopie, Geräte umstellen, Freigaben | 30–60 Min | ~15 Min | 2 | Dropbox ruht |
+| I ✅ 25.12.2026 | Dropbox einfrieren, Schlusskopie, Geräte umstellen, Freigaben | 30–60 Min | ~15 Min | 2 | Dropbox ruht |
 | J | Entscheidungstor, Dropbox-App deinstallieren, Abo kündigen, Aufräumen | ~20 Min | ~10 Min | — | Migrationsreste entfernt |
 | K | Tika (Volltextsuche), Nachindizierung | — | ~30 Min | 0 | Suche in Dokumentinhalten |
 
@@ -2159,10 +2159,13 @@ grep -n '| Freier Speicher nach 0.6 |' docs/rezepte/rezept-opencloud-pantheon.md
 > **2. OpenCloud-App-Token** (Voraussetzung: Dienst `auth-app` läuft, `OC_ADD_RUN_SERVICES` enthält `auth-app` — seit 20.11.2026 in D.4): im eigenen Terminal, der Token wird nur dort angezeigt:
 > ```bash
 > printf "Keycloak-ID von rico: "; read -r OC_ID; echo
-> kubectl exec -n opencloud deploy/opencloud -c opencloud -- opencloud auth-app create --user-name "$OC_ID" --expiration 720h
+> kubectl exec -n opencloud deploy/opencloud -c opencloud -- opencloud auth-app create --user-name "$OC_ID" --expiration 1440h
 > ```
+> **Laufzeit (seit 1.14):** 1440 h = 60 Tage, damit der Token bis zum Entscheidungstor in Block J reicht (Stolperstein 45). Bei Erneuerung im Passwortmanager das Datum vermerken.
 > `--user-name` ist die **Keycloak-ID** aus Schritt 2a (Stolperstein 38). Mit `rico` antwortet 9.1.2 mit `user not found username rico` (14.12.2026).
 > Im Passwortmanager ablegen als „OpenCloud – App-Token rclone-migration (rico)“.
+>
+> **⚠️ Stolperstein 45 — App-Token läuft ab.** Mit `--expiration 720h` war der Token nach 30 Tagen (um den 20.12.2026) ungültig; der Nachlauf in I.3a scheiterte sofort mit `webdav root '': couldn't list files: 401 Unauthorized`. Abhilfe: neuen Token erzeugen, Probe `207`, im Migrations-Secret nur die Zeile `pass = …` von `[opencloud]` ersetzen (mit `rclone obscure`), committen, Job unter neuem Namen starten.
 >
 > **2a. Keycloak-ID von rico** (kein Geheimnis): Keycloak-Admin-Konsole → Realm `openCloud` → Users → rico → Feld **ID**. Sie ist der WebDAV-Benutzername für App-Tokens, weil OpenCloud Konten unter `sub` anlegt (`PROXY_AUTOPROVISION_CLAIM_USERNAME=sub`, Stolperstein 38). Probe vorab: `curl -s -o /dev/null -w '%{http_code}\n' -u "ID:TOKEN" -X PROPFIND -H 'Depth: 0' https://cloud.rm-it.org/remote.php/webdav/` → `207`.
 >
@@ -2725,7 +2728,7 @@ kubectl logs -n opencloud job/mig-check-final | sed -n '/== Zusammenfassung ==/,
 > 4. Alte Dropbox-Links an den Stellen ersetzen, wo sie verwendet wurden.
 > 5. **Apps mit Dropbox als Sync-Ziel** (Liste aus Teil 0, `DROPBOX_APPS`) auf OpenCloud (WebDAV) oder einen anderen Ort umstellen. Je App ein eigener App-Token (wie F.1 Schritt 2, Ablauf 1 Jahr: `--expiration 8760h`, Erneuerung vormerken). Zugang: Server `cloud.rm-it.org`, HTTPS, Port 443, Pfad `/remote.php/webdav/…`, Benutzer = Keycloak-ID. Die App auf den **migrierten Ordner** zeigen lassen, in dem ihre Datei schon liegt (gleicher Stand wie Dropbox, Schluss-Check I.2), nicht auf einen neuen Ordner. Erst ein Gerät umstellen und den neuen Zeitstempel der Datei in OpenCloud prüfen, dann die übrigen. Token am iPhone nicht abtippen, sondern über die gemeinsame Zwischenablage vom Mac einsetzen; ein falsches Zeichen ergibt nur „Authentifizierung fehlgeschlagen" (im Proxy-Log `401`).
 >    - **SafeInCloud:** Pfad `/remote.php/webdav/Apps/Safe In Cloud` (Ablage der Dropbox-Anbindung, Datei `SafeInCloud.db`, nie verschieben oder umbenennen). Mac: *Tools → Configure Cloud → Another cloud → Custom*. iPhone: gleich in der Nachfolge-App „Safe" einrichten (*vorhandene Cloud-Datenbank → Another cloud → Custom*, Feld *Lokaler Pfad*); die Lizenz von SafeInCloud 1 wird nicht übernommen. Test: Eintrag am Mac anlegen, am iPhone löschen, am Mac verschwunden. Danach iOS-Autofill auf Safe umstellen; die alte App bleibt einige Tage als Rückfall und wird spätestens vor Block J gelöscht.
-> 6. **App-Token `rclone-migration` noch nicht löschen** — er wird für einen eventuellen Nachlauf bis zum Entscheidungstor gebraucht.
+> 6. **App-Token `rclone-migration` noch nicht löschen** — er wird für einen eventuellen Nachlauf bis zum Entscheidungstor gebraucht. Vorher seine Laufzeit prüfen (Stolperstein 45).
 > 7. `testgast` aus D.9 in Keycloak deaktivieren (*Enabled* aus) oder löschen, Ordner `_test-freigabe` entfernen.
 >
 > **Fortsetzungssatz:** „Umstieg erledigt."
@@ -2832,8 +2835,8 @@ bekommt einen eigenen Zugang.
 | Desktop, Telefon umgestellt | ok | ✅ Desktop 09.12.2026: kein Ordner synchronisiert (Variante 2), Wurzel leer · Telefon: OpenCloud-App angemeldet, automatische Foto-Übertragung bewusst nicht genutzt (Rico, 21.12.2026) |
 | Apps mit Dropbox-Sync umgestellt | Liste aus Teil 0 abgearbeitet | SafeInCloud ✅ 14.12.2026: Mac und iPhone (neue App „Safe“) über WebDAV, beide Richtungen am Zeitstempel von `SafeInCloud.db` geprüft, Autofill umgestellt · Obsidian nicht betroffen (17.12.2026: Vaults in iCloud, kein Sync, keine Plugins) |
 | Freigaben neu angelegt | Liste | ✅ 23.12.2026: Außer der Band gab es keine Dropbox-Links (Rico); die Band hat bisher die QNAP-Freigabe genutzt, Dropbox-Links nur für Downloads von Externen. Neu anzulegen sind nur die Freigaben aus I.3a. |
-| Bandordner umgezogen (I.3a): Nachlauf fehlt / abweichend, Freigabe an Gruppe `band` | 0 / 0, ok | |
-| Erster Gast: Einladungsmail, Passwort selbst gesetzt, Freigabe-Mail | ok | |
+| Bandordner umgezogen (I.3a): Nachlauf fehlt / abweichend, Freigabe an Gruppe `band` | 0 / 0, ok | ✅ eingefroren 23.12.2026. `mig-copy-nachlauf` ❌ `401` (Token abgelaufen, Stolperstein 45) → `mig-copy-nachlauf-2` Complete nach 15 Min, 213,257 KiB, 0 Fehler. `mig-check-nachlauf` Complete nach 3 h 17 min (24.12.): gleich 95 348, fehlt 0, abweichend 0, Fehler 0. Beide Bandordner am 25.12. mit der Gruppe `band` geteilt („Kann bearbeiten“); weitere Mitglieder folgen über die Gruppe |
+| Erster Gast: Einladungsmail, Passwort selbst gesetzt, Freigabe-Mail | ok | ✅ Einladungsmail ohne Fehler, Gast hat Passwort selbst gesetzt und sich angemeldet (Anzeige *User Light*), Freigabe-Mail über die Gruppe `band` angekommen (Rico, 25.12.2026) |
 | Testreste (I.3 Schritt 7) | `testgast` deaktiviert, `_test-freigabe` entfernt | ✅ 23.12.2026: `testgast` in Keycloak *Disabled*; `_test-freigabe` gab es nicht mehr (mit der Neuinstallation am 18.11. entfallen), spätere Testdateien seit 07.12. im Papierkorb |
 
 ---
@@ -3072,6 +3075,8 @@ Reihenfolge = empfohlene Priorität, jeweils mit dem Risiko bis dahin.
 ---
 
 ## Rezept-Changelog
+
+**1.14 (25.12.2026)** — **Block I ✅.** Nachlauf der Bandordner 0/0, Freigabe an die Gruppe `band`, erster Gast vollständig. F.1: App-Token mit `--expiration 1440h` statt `720h`, **Stolperstein 45** (abgelaufener Token ergab `401` im Nachlauf); I.3 Schritt 6 verweist darauf.
 
 **1.13 (23.12.2026)** — I.3a: Freigabe an die Gruppe `band` direkt nach dem Nachlauf, ohne auf alle Bandkonten zu warten; spätere Mitglieder nur über die Gruppe (neuer Schritt 6). Ergebnisprotokoll I: außer der Band keine Dropbox-Links.
 
