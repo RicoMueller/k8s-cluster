@@ -4,7 +4,7 @@
 >
 > Das Rezept ist in **Blöcke** geschnitten, die Claude Code jeweils in einem Stück abarbeitet. Unterbrechungen gibt es nur an den markierten **⏸ HALT**-Punkten — dort, wo Rico eingreifen muss (Secrets, Weboberflächen, `cloudflared`, Geräte, unumkehrbare Entscheidungen). Ablageort im Repo: `docs/rezepte/rezept-opencloud-pantheon.md`.
 
-*Rezeptversion: 1.14 — 25.12.2026 · Cluster: Pantheon · Zielversion: OpenCloud 9.1.x (Production-Linie; bis 18.11.2026 7.2.x)*
+*Rezeptversion: 1.15 — 26.12.2026 · Cluster: Pantheon · Zielversion: OpenCloud 9.1.x (Production-Linie; bis 18.11.2026 7.2.x)*
 
 > **Status:** Nicht live verifiziert. Version 1.2 enthält die Ergebnisse und Entscheidungen aus Teil 0 (16.11.2026, Details in `apps/pantheon/opencloud/UPSTREAM.md`). Version 1.1 ist gegen den Repository-Stand vom 16.11.2026 abgeglichen (Commit `1a72f8c`): Gateway nur mit HTTP-Listener `http`, cert-manager über `infrastructure-cert-manager`, Tunnel `pantheon-apps` mit Catch-all auf `cilium-gateway-pantheon-gateway:80`, `.sops.yaml` verschlüsselt `data`/`stringData` in jeder `*.yaml`, IONOS-SMTP für AFFiNE live seit 13.11.2026 (SPF, DKIM `s1-ionos`, DMARC `p=none`). Faktenbasis OpenCloud: Dokumentation 7.2 (Keycloak-, External-IdP-, PosixFS-, Notifications-, App-Token-, Link-Passwort-Seiten), README von `opencloud-eu/opencloud-compose`, Releases `opencloud-eu/opencloud` (7.2.3 vom 06.08.2026), rclone-WebDAV-Doku. Was sich nur aus den Compose-Dateien selbst ergibt (Images, Realm-Datei, LDAP-Seed, CSP), gleicht Claude Code in **Teil 0** gegen das Upstream-Repo ab und trägt es ein. Nach jedem Block die Erwartungswerte mit den echten Ausgaben abgleichen (Ergebnisprotokoll am Blockende).
 
@@ -116,7 +116,7 @@ Claude Code trägt die Ist-Werte direkt in die Rezeptdatei ein und committet sie
 | H ✅ 03.12.2026 | Off-site-Ziel, QNAP-Snapshots, Backup als Sidecar, Restore-Probe | ~20 Min | ~40 Min + Erstlauf (Tage) | 1 | Backup aktiv |
 | I ✅ 25.12.2026 | Dropbox einfrieren, Schlusskopie, Geräte umstellen, Freigaben | 30–60 Min | ~15 Min | 2 | Dropbox ruht |
 | J | Entscheidungstor, Dropbox-App deinstallieren, Abo kündigen, Aufräumen | ~20 Min | ~10 Min | — | Migrationsreste entfernt |
-| K | Tika (Volltextsuche), Nachindizierung | — | ~30 Min | 0 | Suche in Dokumentinhalten |
+| K ✅ 26.12.2026 | Tika (Volltextsuche), Nachindizierung | — | ~30 Min | 0 | Suche in Dokumentinhalten |
 
 **Ricos aktive Zeit gesamt:** ≈ 3 h, verteilt auf zehn kurze Eingriffe. Lange Laufzeiten (Kopie, erster Off-site-Lauf) brauchen keine Anwesenheit.
 
@@ -2903,6 +2903,8 @@ kubectl get jobs -n opencloud -o custom-columns=NAME:.metadata.name,ACTIVE:.stat
 
 Claude Code übersetzt `search/tika.yml` nach `apps/pantheon/opencloud/tika.yaml`: Deployment + Service `tika` (Port 9998), Tag `__TIKA_TAG__`, `imagePullPolicy: IfNotPresent`, Renovate-Marker, `runAsNonRoot`, `drop: ALL`, requests 512Mi/250m, limits 2Gi, `readinessProbe` per HTTP auf `/tika`.
 
+> **Umgesetzt 25.12.2026:** Tag `4.3.0` statt `4.2.0` aus Teil 0 — Upstream nutzt `latest`, und `latest` hatte am 25.12. denselben Digest wie `4.3.0` (gleiche Regel wie Teil 0). Benutzer 35002 aus dem Image (`USER 35002:35002`, tika-docker `minimal/Dockerfile`), zusätzlich `startupProbe` auf `/tika`. Renovate-Regel: `allowedVersions` `/^\d+\.\d+\.\d+$/` (keine `-1`-Builds, keine `-full`, keine SNAPSHOTs).
+
 In D.4, Container `opencloud`, ergänzen (Abgleich gegen Upstream `search/tika.yml`):
 
 ```yaml
@@ -2938,15 +2940,22 @@ kubectl exec -n opencloud deploy/opencloud -c opencloud -- opencloud search --he
 # Erwartung: ein Unterbefehl zum Indizieren aller Spaces (z. B. "index" mit --all-spaces)
 ```
 
-Den ermittelten Befehl **einmal** per `kubectl exec` starten (Freigabe-Klick). Er läuft im OpenCloud-Prozess weiter; Fortschritt über `kubectl top pod -n opencloud` (CPU von `tika`) und die Suchfunktion im Browser: ein Wort aus einem migrierten PDF suchen → Treffer.
+Den ermittelten Befehl **einmal** per `kubectl exec` starten (Freigabe-Klick). Ermittelt mit 9.1.2 (25.12.2026):
+
+```bash
+kubectl exec -n opencloud deploy/opencloud -c opencloud -- sh -c 'nohup opencloud search index --all-spaces --force-rescan > /tmp/search-index.log 2>&1 &'
+kubectl exec -n opencloud deploy/opencloud -c opencloud -- tail -5 /tmp/search-index.log   # je Space eine Zeile "[n/m SUCCESS] … indexed in …"
+```
+
+> **⚠️ Stolperstein 46 — Ohne `--force-rescan` keine Inhalte.** Seit der Migration steht jede Datei schon im Index (Name und Metadaten, Extraktor `basic`). `search index` überspringt bereits indizierte Dateien; erst `--force-rescan` schickt den Bestand durch Tika. `nohup … &` hält den Lauf unabhängig von der `kubectl`-Verbindung; ein Neustart von OpenCloud bricht ihn ab (dann neu starten). Er läuft im OpenCloud-Prozess weiter; Fortschritt über `kubectl top pod -n opencloud` (CPU von `tika`) und die Suchfunktion im Browser: ein Wort aus einem migrierten PDF suchen → Treffer.
 
 ### Ergebnisprotokoll Block K
 
 | Prüfpunkt | Erwartung | Ist |
 |---|---|---|
-| Tika-Rollout | ok | |
-| Nachindizierung gestartet | Befehl, Uhrzeit | |
-| Volltextsuche (Wort aus PDF) | Treffer | |
+| Tika-Rollout | ok | ✅ 25.12.2026: `tika` und `opencloud` ausgerollt, Tika 4.3.0 aus dem OpenCloud-Pod erreichbar, Variablen gesetzt, `status.php` 9.1.2 |
+| Nachindizierung gestartet | Befehl, Uhrzeit | ✅ 25.12.2026, 15:12 Uhr: `search index --all-spaces --force-rescan`; 2 Spaces, beide SUCCESS (`03_KLARTEO` 3 s, persönlicher Space 1 h 57 min), Tika ohne Neustart |
+| Volltextsuche (Wort aus PDF) | Treffer | ✅ Treffer (Rico, 26.12.2026) |
 
 ---
 
@@ -3075,6 +3084,8 @@ Reihenfolge = empfohlene Priorität, jeweils mit dem Risiko bis dahin.
 ---
 
 ## Rezept-Changelog
+
+**1.15 (26.12.2026)** — **Block K ✅.** Tika 4.3.0 (statt 4.2.0, Upstream-`latest`), K.3 mit ermitteltem Befehl `search index --all-spaces --force-rescan` per `nohup`, **Stolperstein 46** (ohne `--force-rescan` keine Inhalte), Ergebnisprotokoll K.
 
 **1.14 (25.12.2026)** — **Block I ✅.** Nachlauf der Bandordner 0/0, Freigabe an die Gruppe `band`, erster Gast vollständig. F.1: App-Token mit `--expiration 1440h` statt `720h`, **Stolperstein 45** (abgelaufener Token ergab `401` im Nachlauf); I.3 Schritt 6 verweist darauf.
 
