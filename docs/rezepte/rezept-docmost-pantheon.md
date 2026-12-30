@@ -947,7 +947,7 @@ kubectl exec -n docmost deploy/docmost -c offsite -- env MODE=verify sh /script/
 | QNAP-Snapshot-Zeitplan | täglich, 14 Tage | ✅ 21.12.2026 laut Rico eingerichtet (QNAP-Oberfläche, von Claude Code nicht prüfbar) |
 | Erstlauf / Nachtlauf | „Lauf fertig" | Erstlauf ✅ 21.12.2026 09:56 UTC (leer); Nachtlauf ✅ 22.12.2026 00:47:18–00:47:21 UTC, 291,7 KiB übertragen, 0 Fehler im Log |
 | `last-success` bei Hetzner | vorhanden | ✅ `2026-12-22T00:47:20Z` (Verify-Modus); oberste Ebene enthält nur `data`, `archive` noch nicht angelegt (nichts geändert oder gelöscht) |
-| Restore-Probe | `RESTORE_DATA_OK` | ✅ 22.12.2026 08:28 UTC `RESTORE_DATA_OK`. Testseite „Backup-Probe“ angelegt: PNG 265 KB und Excalidraw-SVG 33 KB in DB und PVC (336 KB) — Upload über den Tunnel funktioniert |
+| Restore-Probe | `RESTORE_DATA_OK` | ✅ 22.12.2026 08:28 UTC `RESTORE_DATA_OK`. Testseite „Backup-Probe“ angelegt: PNG 265 KB und Excalidraw-SVG 33 KB in DB und PVC (336 KB) — Upload über den Tunnel funktioniert · Wiederholung ✅ 30.12.2026 `RESTORE_DATA_OK` (letzter Erfolg `2026-12-30T00:47:26Z`); 8 Nachtläufe in Folge (23.–30.12.) mit `Lauf fertig` und `last-success`, Barman-Base-Backups täglich *completed* (für Torbedingung 4 in Block H; die Probe ist am 04.01.2027 fünf Tage alt) |
 | Barman: DB `docmost` im nächsten Base-Backup | ja (`kubectl get backup -n databases` nach der Nacht) | ✅ `pantheon-pg-backup-20261222020000` completed (02:00:00–02:00:18 UTC), nach Anlage der Datenbank am 21.12.2026 09:51 UTC; das Base-Backup ist physisch und enthält damit alle Datenbanken des Clusters |
 
 ## F.4 — Wiederherstellungs-Stufen (beschrieben)
@@ -1126,3 +1126,4 @@ Claude Code: `affine-database.yaml` und `affine-role.yaml` zuerst auf `ensure: a
 | 1.7 | 21.12.2026 | E.4: Partner im Workspace `member`, im Space „Klarteo“ `admin` (Rico, gewollt); Test der Reset-Mail bewusst ausgelassen (Rico). G.1 begonnen: Space „Klarteo“ |
 | 1.8 | 21.12.2026 | G.4 Live-Test zu zweit grün (Rico und Partner); gleichzeitiges Bearbeiten in der Datenbank belegt, übrige Punkte laut Rico. Block G ✅, H-Bedingung 3 erfüllt |
 | 1.9 | 22.12.2026 | F.3: Nachtlauf, Restore-Probe und Barman grün, Block F ✅. Erwartung im Verify-Modus korrigiert: `archive/<Tag>/data` entsteht erst bei geänderten oder gelöschten Dateien |
+| 1.10 | 30.12.2026 | Ergebnisprotokoll F: Restore-Probe wiederholt (grün), 8 Nachtläufe in Folge — Torbedingung 4 für Block H erfüllt. |
