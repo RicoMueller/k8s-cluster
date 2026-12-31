@@ -29,7 +29,7 @@ spec:
       containers:
         - name: docmost
           # renovate: datasource=docker depName=docker.io/docmost/docmost
-          image: docker.io/docmost/docmost:0.98.2
+          image: docker.io/docmost/docmost:0.99.0
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 3000
